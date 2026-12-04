@@ -1,0 +1,133 @@
+"""Variables (features) PREVIAS a cada partido de la NBA.
+
+Igual que en features.py (fútbol): cada variable se calcula solo con partidos
+jugados ANTES de la fecha del partido, para que el backtest no haga trampa.
+
+Variables:
+- Elo con margen de victoria (estilo FiveThirtyEight): diferencia de Elo y probabilidad Elo.
+- Forma: margen medio y puntos a favor/en contra en los últimos 10 partidos,
+  y margen medio con media exponencial (pesa más lo reciente).
+- Temporada: margen medio y % de victorias en lo que va de temporada.
+- Cansancio: días de descanso, partido en días consecutivos (back-to-back),
+  partidos jugados en los últimos 7 días.
+- Mercado (solo en los modelos "+mercado"): probabilidad sin margen de la
+  moneyline, hándicap (spread) y línea de puntos totales.
+"""
+import os
+import sys
+from collections import defaultdict, deque
+
+import numpy as np
+import pandas as pd
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+from margen import METODOS  # noqa: E402
+
+DATOS = os.path.join(RAIZ, "data", "nba", "partidos_nba.csv")
+
+ELO_INICIAL = 1505
+ELO_K = 20
+ELO_LOCAL = 100        # ventaja de campo en puntos Elo (≈3 puntos de partido)
+ELO_REGRESION = 0.25   # vuelta a la media al empezar temporada
+VENTANA = 10
+ALFA_EWM = 0.15
+
+FEATURES_NBA = [
+    "elo_diff", "elo_prob",
+    "forma_margen_h", "forma_margen_a", "forma_pf_h", "forma_pf_a", "forma_pc_h", "forma_pc_a",
+    "ewm_margen_h", "ewm_margen_a", "temp_margen_h", "temp_margen_a", "temp_vict_h", "temp_vict_a",
+    "partidos_temp_h", "partidos_temp_a",
+    "descanso_h", "descanso_a", "b2b_h", "b2b_a", "ult7_h", "ult7_a",
+    "dif_margen", "dif_ewm", "dif_descanso",
+]
+FEATURES_MERCADO = FEATURES_NBA + ["mkt_logit", "Spread", "OU"]
+
+
+def cargar_historico(ruta=DATOS):
+    df = pd.read_csv(ruta, dtype={"Season": str}, parse_dates=["Date"])
+    return df.sort_values(["Date", "HomeTeam"], kind="stable").reset_index(drop=True)
+
+
+def prob_mercado(df, metodo="shin"):
+    """Probabilidad sin margen de que gane el local según la moneyline."""
+    cuotas = df[["OddsH", "OddsA"]].to_numpy(float)
+    return METODOS[metodo](cuotas)[:, 0]
+
+
+def _mult_margen(margen, dif_elo_ganador):
+    return ((abs(margen) + 3) ** 0.8) / (7.5 + 0.006 * dif_elo_ganador)
+
+
+def crear_features(df):
+    """Añade las columnas de FEATURES_MERCADO y el objetivo y (1 si gana el local).
+    Las filas sin resultado (partidos futuros) reciben features pero no actualizan el estado."""
+    df = df.copy()
+    elo = defaultdict(lambda: ELO_INICIAL)
+    temporada_equipo = {}
+    ultimos = defaultdict(lambda: deque(maxlen=VENTANA))   # (pf, pc)
+    ewm = {}
+    temp = defaultdict(lambda: [0, 0.0, 0])                 # partidos, suma margen, victorias
+    fechas = defaultdict(list)
+
+    filas = []
+    for fecha, grupo in df.groupby("Date", sort=True):
+        pendientes = []
+        for i, r in grupo.iterrows():
+            h, a, s = r["HomeTeam"], r["AwayTeam"], r["Season"]
+            for t in (h, a):
+                if temporada_equipo.get(t) != s:  # nueva temporada
+                    if t in temporada_equipo:
+                        elo[t] = ELO_INICIAL + (1 - ELO_REGRESION) * (elo[t] - ELO_INICIAL)
+                    temporada_equipo[t] = s
+                    temp[t] = [0, 0.0, 0]
+            f = {"_i": i}
+            dif = elo[h] + ELO_LOCAL - elo[a]
+            f["elo_diff"], f["elo_prob"] = dif, 1 / (1 + 10 ** (-dif / 400))
+            for t, suf in ((h, "h"), (a, "a")):
+                u = ultimos[t]
+                f[f"forma_pf_{suf}"] = np.mean([x[0] for x in u]) if u else np.nan
+                f[f"forma_pc_{suf}"] = np.mean([x[1] for x in u]) if u else np.nan
+                f[f"forma_margen_{suf}"] = f[f"forma_pf_{suf}"] - f[f"forma_pc_{suf}"] if u else np.nan
+                f[f"ewm_margen_{suf}"] = ewm.get(t, np.nan)
+                n, sm, v = temp[t]
+                # media de temporada "encogida" hacia 0 con 5 partidos ficticios
+                f[f"temp_margen_{suf}"] = sm / (n + 5)
+                f[f"temp_vict_{suf}"] = (v + 2.5) / (n + 5)
+                f[f"partidos_temp_{suf}"] = n
+                prev = fechas[t]
+                f[f"descanso_{suf}"] = min((fecha - prev[-1]).days, 7) if prev else 7
+                f[f"b2b_{suf}"] = int(bool(prev) and (fecha - prev[-1]).days == 1)
+                f[f"ult7_{suf}"] = sum(1 for d in prev[-5:] if (fecha - d).days <= 7)
+            filas.append(f)
+            if pd.notna(r["HomePts"]):
+                pendientes.append(r)
+        # El estado se actualiza al acabar el día (dos partidos del mismo día no se "ven")
+        for r in pendientes:
+            h, a = r["HomeTeam"], r["AwayTeam"]
+            m = r["HomePts"] - r["AwayPts"]
+            dif = elo[h] + ELO_LOCAL - elo[a]
+            esperado = 1 / (1 + 10 ** (-dif / 400))
+            real = 1.0 if m > 0 else 0.0
+            delta = ELO_K * _mult_margen(m, dif if m > 0 else -dif) * (real - esperado)
+            elo[h] += delta
+            elo[a] -= delta
+            for t, pf, pc in ((h, r["HomePts"], r["AwayPts"]), (a, r["AwayPts"], r["HomePts"])):
+                ultimos[t].append((pf, pc))
+                ewm[t] = (pf - pc) if t not in ewm else (1 - ALFA_EWM) * ewm[t] + ALFA_EWM * (pf - pc)
+                temp[t][0] += 1
+                temp[t][1] += pf - pc
+                temp[t][2] += int(pf > pc)
+                fechas[t].append(fecha)
+
+    feats = pd.DataFrame(filas).set_index("_i")
+    df = df.join(feats)
+    df["dif_margen"] = df["temp_margen_h"] - df["temp_margen_a"]
+    df["dif_ewm"] = df["ewm_margen_h"] - df["ewm_margen_a"]
+    df["dif_descanso"] = df["descanso_h"] - df["descanso_a"]
+    df["mkt_h"] = prob_mercado(df)
+    df["mkt_logit"] = np.log(df["mkt_h"] / (1 - df["mkt_h"]))
+    df["margen"] = df["HomePts"] - df["AwayPts"]
+    df["total"] = df["HomePts"] + df["AwayPts"]
+    df["y"] = np.where(df["margen"].notna(), (df["margen"] > 0).astype(float), np.nan)
+    return df
