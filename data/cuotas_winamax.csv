@@ -1,0 +1,104 @@
+Partido,Mercado,Apuesta,Cuota
+Barcelona-Celta,1X2,1 (Barcelona),1.13
+Barcelona-Celta,1X2,X (empate),9.5
+Barcelona-Celta,1X2,2 (Celta),10.5
+Barcelona-Celta,Doble oportunidad,1X,1.06
+Barcelona-Celta,Doble oportunidad,12,1.08
+Barcelona-Celta,Doble oportunidad,X2,5.4
+Barcelona-Celta,Empate no apuesta,Barcelona,1.06
+Barcelona-Celta,Empate no apuesta,Celta,10.5
+Barcelona-Celta,Goles totales,Más de 1.5,1.07
+Barcelona-Celta,Goles totales,Menos de 1.5,8.5
+Barcelona-Celta,Goles totales,Más de 2.5,1.26
+Barcelona-Celta,Goles totales,Menos de 2.5,3.85
+Barcelona-Celta,Goles totales,Más de 3.5,1.68
+Barcelona-Celta,Goles totales,Menos de 3.5,2.15
+Barcelona-Celta,Goles totales,Más de 4.5,2.45
+Barcelona-Celta,Goles totales,Menos de 4.5,1.54
+Barcelona-Celta,Ambos marcan,Sí,1.78
+Barcelona-Celta,Ambos marcan,No,2.0
+Barcelona-Celta,Goles Barcelona,Más de 1.5,1.14
+Barcelona-Celta,Goles Barcelona,Más de 2.5,1.5
+Barcelona-Celta,Goles Celta,Más de 0.5,1.66
+Barcelona-Celta,Goles Celta,Más de 1.5,4.3
+Barcelona-Celta,Portería a cero,Barcelona no encaja,2.1
+Barcelona-Celta,Portería a cero,Celta no encaja,16
+Barcelona-Celta,Gana sin encajar,Barcelona,2.15
+Barcelona-Celta,Hándicap asiático,Barcelona -1.5,1.45
+Barcelona-Celta,Hándicap asiático,Barcelona -2.5,2.05
+Barcelona-Celta,Hándicap asiático,Barcelona -3.5,3.35
+Barcelona-Celta,Hándicap asiático,Celta +1.5,2.7
+Barcelona-Celta,Hándicap asiático,Celta +2.5,1.74
+Barcelona-Celta,Margen de victoria,Barcelona por 1,4.7
+Barcelona-Celta,Margen de victoria,Barcelona por 2,4.1
+Barcelona-Celta,Margen de victoria,Barcelona por 3+,2.05
+Barcelona-Celta,Rango de goles,0-1 goles,8
+Barcelona-Celta,Rango de goles,2-3 goles,2.65
+Barcelona-Celta,Rango de goles,4-6 goles,2.0
+Barcelona-Celta,Rango de goles,7+ goles,7
+Malaga-Barcelona,1X2,1 (Malaga),10.5
+Malaga-Barcelona,1X2,X (empate),8.5
+Malaga-Barcelona,1X2,2 (Barcelona),1.15
+Malaga-Barcelona,Doble oportunidad,1X,5.1
+Malaga-Barcelona,Doble oportunidad,12,1.09
+Malaga-Barcelona,Doble oportunidad,X2,1.06
+Malaga-Barcelona,Empate no apuesta,Malaga,10.5
+Malaga-Barcelona,Empate no apuesta,Barcelona,1.06
+Malaga-Barcelona,Goles totales,Más de 1.5,1.06
+Malaga-Barcelona,Goles totales,Menos de 1.5,9.5
+Malaga-Barcelona,Goles totales,Más de 2.5,1.22
+Malaga-Barcelona,Goles totales,Menos de 2.5,4.2
+Malaga-Barcelona,Goles totales,Más de 3.5,1.58
+Malaga-Barcelona,Goles totales,Menos de 3.5,2.35
+Malaga-Barcelona,Goles totales,Más de 4.5,2.25
+Malaga-Barcelona,Goles totales,Menos de 4.5,1.62
+Malaga-Barcelona,Ambos marcan,Sí,1.66
+Malaga-Barcelona,Ambos marcan,No,2.2
+Malaga-Barcelona,Goles Barcelona,Más de 1.5,1.13
+Malaga-Barcelona,Goles Barcelona,Más de 2.5,1.47
+Malaga-Barcelona,Goles Malaga,Más de 0.5,1.58
+Malaga-Barcelona,Goles Malaga,Más de 1.5,3.8
+Malaga-Barcelona,Portería a cero,Barcelona no encaja,2.25
+Malaga-Barcelona,Hándicap asiático,Malaga +1.5,2.7
+Malaga-Barcelona,Hándicap asiático,Malaga +2.5,1.76
+Malaga-Barcelona,Hándicap asiático,Malaga +0.5,5.1
+Malaga-Barcelona,Rango de goles,0-1 goles,9.5
+Malaga-Barcelona,Rango de goles,2-3 goles,2.85
+Malaga-Barcelona,Rango de goles,4-6 goles,1.96
+Malaga-Barcelona,Rango de goles,7+ goles,6
+Barcelona-Celta,Hándicap asiático,Celta +3.5,1.32
+Malaga-Barcelona,Hándicap asiático,Barcelona -1.5,1.46
+Malaga-Barcelona,Hándicap asiático,Barcelona -2.5,2.05
+Malaga-Barcelona,Hándicap asiático,Barcelona -3.5,3.25
+Malaga-Barcelona,Hándicap asiático,Malaga +3.5,1.34
+Malaga-Barcelona,Gana sin encajar,Barcelona,2.35
+Malaga-Barcelona,Margen de victoria,Barcelona por 1,4.9
+Malaga-Barcelona,Margen de victoria,Barcelona por 2,4.3
+Malaga-Barcelona,Margen de victoria,Barcelona por 3+,2.0
+Alaves-Espanol,1X2,1 (Alaves),1.9
+Alaves-Espanol,1X2,X (empate),3.3
+Alaves-Espanol,1X2,2 (Espanol),3.85
+Alaves-Espanol,Doble oportunidad,1X,1.26
+Alaves-Espanol,Doble oportunidad,12,1.36
+Alaves-Espanol,Doble oportunidad,X2,1.86
+Alaves-Espanol,Empate no apuesta,Alaves,1.42
+Alaves-Espanol,Empate no apuesta,Espanol,2.9
+Alaves-Espanol,Goles totales,Más de 1.5,1.38
+Alaves-Espanol,Goles totales,Menos de 1.5,3.05
+Alaves-Espanol,Goles totales,Más de 2.5,2.15
+Alaves-Espanol,Goles totales,Menos de 2.5,1.68
+Alaves-Espanol,Goles totales,Más de 3.5,3.85
+Alaves-Espanol,Goles totales,Menos de 3.5,1.26
+Alaves-Espanol,Ambos marcan,Sí,1.96
+Alaves-Espanol,Ambos marcan,No,1.82
+Alaves-Espanol,Goles Alaves,Más de 0.5,1.23
+Alaves-Espanol,Goles Alaves,Más de 1.5,2.1
+Alaves-Espanol,Goles Espanol,Más de 0.5,1.54
+Alaves-Espanol,Goles Espanol,Más de 1.5,3.65
+Alaves-Espanol,Portería a cero,Alaves no encaja,2.35
+Alaves-Espanol,Portería a cero,Espanol no encaja,3.85
+Alaves-Espanol,Hándicap asiático,Alaves -1.5,3.6
+Alaves-Espanol,Hándicap asiático,Espanol +1.5,1.28
+Alaves-Espanol,Rango de goles,0-1 goles,3
+Alaves-Espanol,Rango de goles,2-3 goles,1.98
+Alaves-Espanol,Rango de goles,4-6 goles,4

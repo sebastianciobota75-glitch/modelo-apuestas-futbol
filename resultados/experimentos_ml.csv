@@ -1,0 +1,12 @@
+,log_loss
+pooling logarítmico mercado+logistica,0.9725763841212113
+mercado_shin,0.9725890829287982
+stack LR reducido (mercado+logistica+pi+DC),0.972957355884171
+stack LR C=0.1 (actual),0.973521798443667
+stack + calibración por temperatura,0.9735677408771348
+stack LR + peso por recencia,0.9737387747948121
+stack LR C=0.03,0.9739369204970854
+stack LR C=1.0,0.9749293314313697
+stack LR C=0.01,0.9760164100082466
+stack separado por liga,0.9775660529761144
+stack GBM,0.9787214139790169
