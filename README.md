@@ -110,3 +110,43 @@ Binomial negativa con ratings de cada equipo (lo que genera y lo que concede, co
 - **Garantía Sustituto** (winamax.es/garantia-sustituto): en apuestas de jugador (goleador, tiros, tiros a puerta, tarjeta) cuenta lo que haga el sustituto. Pendiente de datos de jugadores.
 - **En vivo**: `data/en_vivo.json` guarda marcador y máxima ventaja de cada partido con apuesta; se actualiza con avisos programados que leen el marcador de Winamax.
 - Las claves privadas se leen de `~/.config/apuestas/env` (fuera del proyecto).
+
+## Tarjetas y córners con árbitro y rivalidad (tarjetas_corners.py)
+
+```bash
+python tarjetas_corners.py backtest                      # ≈1,5 min, resultados en resultados/tarjetas_corners/
+python tarjetas_corners.py predecir data/tarjetas/ejemplo_partidos.csv
+```
+
+Mercados: total de tarjetas, total de córners, tarjetas y córners de cada equipo, con las líneas de Winamax ("Más de 3,5 tarjetas", "Menos de 10,5 córners"…). Solo saca selecciones con **≥ 80 %** y cada una lleva su justificación con datos.
+
+**Variables** (todas con partidos anteriores): media exponencial de tarjetas propias y provocadas, faltas y córners a favor y en contra de cada equipo; media de la liga; **árbitro** (tarjetas por partido frente a la media de la liga, encogido hacia la media según los partidos que lleve, y su historial con esos dos equipos); **rivalidad** (lista de derbis y clásicos de las 5 ligas y tarjetas/córners de los enfrentamientos directos frente a lo esperado); y del 1X2 del mercado, lo igualado del partido y el favorito. Regresión de Poisson + binomial negativa.
+
+**Árbitros:** football-data solo trae el árbitro en la Premier. En el resto de ligas, al predecir se puede pasar a mano `Arbitro_media` (tarjetas por partido esta temporada) y `Arbitro_partidos`. Ranking de árbitros de la Premier en `resultados/tarjetas_corners/arbitros.csv`.
+
+**Backtest walk-forward 2021/22 – 2026/27 (10.873 partidos):**
+- Un árbitro con un 10 % más de tarjetas que la media sube las tarjetas esperadas ≈ 5 %. En la Premier, añadir el árbitro mejora el log loss de "Más de 2,5 tarjetas" de 0,5823 a 0,5785 (`efecto_arbitro_premier.csv`).
+- Los derbis tienen 4,68 tarjetas de media frente a 4,22 del resto; solo con las medias de equipo se esperaban 4,33 y el modelo espera 4,76. En córners no cambian nada (`efecto_derbis.csv`).
+- Un partido igualado tiene ≈ 30 % más tarjetas por cada punto de "igualdad"; el favorito saca más córners.
+- **Calibración** (`calibracion.csv`): cuando el modelo dice 80–85 %, acierta un 81–84 %; cuando dice 85–90 %, un 85–89 %. Está bien calibrado.
+
+**Lo que no se puede probar todavía:** football-data no trae cuotas de tarjetas ni de córners, así que no hay ROI contra la línea real. `cuota_minima` dice a qué cuota habría sido rentable cada tramo (≈ 1,20–1,23 para 80–85 %, ≈ 1,13–1,18 para 85–90 %). Si la casa cobra un margen del 6–8 % en estos mercados (estimación, sin verificar), una selección justa del 82 % se pagaría a ≈ 1,13–1,15, por debajo de esa cuota mínima. **Solo hay valor si la cuota de Winamax supera la `Cuota_mínima`**; hay que anotar las cuotas reales durante unas semanas antes de fiarse.
+
+**Líneas de córners de Winamax.** Winamax casi siempre ofrece solo córners totales "Más/Menos de 7,5" y córners por equipo "Más de 2,5". En esos mercados `predecir` da siempre esa línea, con su probabilidad, su cuota mínima y si cumple el 80 % (`Cumple_80`). En el backtest (`lineas_winamax_corners.csv`):
+- "Más de 7,5 córners" entra en el 72 % de los partidos. Solo en ~12 % de ellos el modelo da ≥ 80 %, y ahí acierta un 80,6 % (cuota mínima 1,24). Cuando dice 85–90 % se pasa: acierta un 82,6 %, por eso se usa el acierto histórico de cada línea y no la probabilidad bruta.
+- "Menos de 7,5 córners" no llega nunca al 80 %: en ningún partido del backtest pasó del 60 %.
+- "Más de 2,5 córners" de un equipo es lo que más pasa el filtro: local con 85–90 % acierta un 87 % (cuota mínima 1,15); visitante, un 86,5 % (1,16).
+
+**Revisión (dic. 2026) y cambios:**
+1. *Dispersión por liga.* Con una sola dispersión para las 5 ligas, LaLiga y la Bundesliga salían sobreconfiadas en tarjetas (LaLiga: decía 86,2 % y acertaba 84,8 %). Ahora cada liga tiene la suya.
+2. *Media de la liga más rápida.* El sesgo por temporada llegaba a ±0,3 tarjetas (cambios de criterio arbitral, temporada sin público). La media de la liga ahora se adapta en ≈ 5 jornadas; el valor se eligió con 2018/19–2020/21, antes del periodo de test.
+3. *Tiros de cada equipo como variable.* No mejora los córners; se deja porque no empeora.
+4. *Cuota mínima segura.* `Cuota_mínima_segura` usa el límite inferior (95 %) del acierto histórico del tramo: es la cuota que hay que exigir para no apostar a ciegas.
+Resultado: el log loss de tarjetas mejora (0,5509 → 0,5497; la media de la liga da 0,5724); el de córners queda igual.
+
+**Ojo al apostar:**
+- Una selección ≥ 80 % no es una buena apuesta si la cuota es menor que `Cuota_mínima`. El filtro del 80 % elige partidos seguros, no apuestas con valor.
+- En una combinada, "Más de 7,5 córners" y "Más de 2,5 córners" del mismo partido están muy correlacionadas: la probabilidad conjunta no es el producto.
+- football-data cuenta amarillas y rojas por separado. Si Winamax no cuenta la segunda amarilla como amarilla más roja, el modelo sobrestima ≈ 0,05 tarjetas por partido. Hay que confirmarlo en el reglamento de Winamax.
+
+Aviso: football-data solo trae la temporada 2026/27 de LaLiga; en las otras ligas las medias de equipo son de 2025/26 y la justificación lo marca.
