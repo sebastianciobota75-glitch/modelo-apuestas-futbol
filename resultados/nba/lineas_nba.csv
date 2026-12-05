@@ -1,0 +1,8 @@
+mercado,diferencia_min_puntos,apuestas,acierto_%,cuota_media,beneficio_unidades,ROI_%,IC95_bajo_%,IC95_alto_%,temporadas_en_positivo
+hándicap,1,2503,51.1,1.909,-20.3,-0.81,-4.5,2.58,9/17
+hándicap,2,77,41.6,1.909,-15.9,-20.66,-40.5,-0.83,3/8
+total puntos,1,6187,49.6,1.909,-249.1,-4.03,-6.33,-1.52,4/17
+total puntos,2,1083,51.4,1.909,-3.7,-0.34,-5.9,5.04,6/17
+total puntos,3,165,50.3,1.909,-3.6,-2.15,-17.19,11.79,5/16
+total puntos,4,21,61.9,1.909,4.8,22.94,-18.19,55.4,3/5
+total puntos,5,10,60.0,1.909,1.5,14.54,-42.73,71.81,2/3

@@ -1,3 +1,6 @@
 resultados/predicciones.csv
 resultados/predicciones_todos_modelos.csv
 resultados/apuestas.csv
+resultados/nba/predicciones_nba.csv
+resultados/nba/proximos_partidos_nba.csv
+__pycache__/
