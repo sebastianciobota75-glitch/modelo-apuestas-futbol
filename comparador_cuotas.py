@@ -297,8 +297,17 @@ def _cruzar(obj, c):
     return obj.merge(c.drop(columns="linea"), on=["id", "mercado", "linea_k", "lado"], how="inner").drop(columns="linea_k")
 
 
-def comparar(t, ev_min, ev_error, prob_min, casas="winamax"):
-    """casas='winamax': solo Winamax (ES a mano > FR > DE). casas='todas': cada casa contra el consenso de las demás.
+# Casas con licencia de la DGOJ en España, con el feed de The Odds API que más se le parece.
+# La API no da las versiones .es: Winamax ES ~ winamax_fr/de, Codere ES ~ codere_it, LeoVegas.es ~ leovegas (UK).
+# El Exchange de Betfair.es es un mercado solo para España: sus cuotas pueden diferir de las de betfair_ex_eu/uk.
+# Bet365, Bwin, Sportium, Pokerstars, Kirolbet o Retabet no están en la API (en Europa/Reino Unido).
+CASAS_ESPANA = ["winamax_fr", "winamax_de", "betfair_ex_eu", "betfair_ex_uk", "betfair_sb_uk", "williamhill",
+                "sport888", "betway", "marathonbet", "codere_it", "leovegas"]
+
+
+def comparar(t, ev_min, ev_error, prob_min, casas="espana"):
+    """casas='espana': solo casas con licencia en España (CASAS_ESPANA); las demás sirven para la cuota justa.
+    casas='winamax': solo Winamax (ES a mano > FR > DE). casas='todas': cada casa contra el consenso de las demás.
     También vale una lista de claves separada por comas (p. ej. 'betfair_ex_eu,betfair_sb_uk,williamhill')."""
     t = quitar_margen(t)
     trozos = []
@@ -310,7 +319,12 @@ def comparar(t, ev_min, ev_error, prob_min, casas="winamax"):
         c = derivados(consenso(t[~t["casa"].str.startswith("winamax")]), t)
         trozos.append(_cruzar(win, c))
     else:
-        lista = sorted(t["casa"].unique()) if casas == "todas" else [k.strip() for k in casas.split(",")]
+        if casas == "todas":
+            lista = sorted(t["casa"].unique())
+        elif casas == "espana":
+            lista = [k for k in CASAS_ESPANA if k in set(t["casa"])]
+        else:
+            lista = [k.strip() for k in casas.split(",")]
         for casa in lista:
             # Las casas del mismo grupo (Winamax FR/DE/ES, Betfair...) no cuentan para el consenso de su hermana
             grupo = casa.split("_")[0]
@@ -374,8 +388,9 @@ def main():
     ap.add_argument("--ev-min", type=float, default=0.02, help="EV mínimo para marcar VALOR (0,02 = 2 %%)")
     ap.add_argument("--ev-error", type=float, default=0.10, help="EV para marcar POSIBLE ERROR DE CUOTA")
     ap.add_argument("--prob-min", type=float, default=0.80, help="regla de sebas: probabilidad mínima")
-    ap.add_argument("--casas", default="winamax",
-                    help="'winamax' (por defecto), 'todas' (cada casa contra las demás) o claves separadas por comas")
+    ap.add_argument("--casas", default="espana",
+                    help="'espana' (por defecto: casas con licencia en España), 'winamax', 'todas' "
+                         "(cada casa contra las demás) o claves separadas por comas")
     ap.add_argument("--regiones", default=None,
                     help="regiones de The Odds API en vez de la lista fija de 10 casas, p. ej. 'eu,uk' "
                          "(1 crédito por región y mercado; 'uk' trae Betfair Sportsbook, Paddy Power, Sky Bet...)")

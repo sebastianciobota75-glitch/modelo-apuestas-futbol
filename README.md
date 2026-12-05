@@ -139,7 +139,10 @@ Lectura honesta:
 - Con la regla del 80 % casi nunca hay valor: los favoritos claros vienen con poco margen de error en todas las casas (32 casos con EV > 5 % en 10 temporadas).
 - Córners, tarjetas y NBA no tienen histórico gratuito con cuotas de varias casas, así que no hay backtest: los avisos de esos mercados no están validados.
 
-### Todas las casas (`--casas todas`)
+### Casas de España (por defecto) y todas las casas (`--casas todas`)
+
+Por defecto (`--casas espana`) solo avisa de casas con licencia de la DGOJ, usando el feed más parecido de la API: Winamax (FR/DE), Betfair Exchange y Sportsbook, William Hill, 888sport, Betway, Marathonbet, Codere (IT) y LeoVegas (UK). El resto de casas solo sirve para calcular la cuota justa. Ojo: la API no trae las versiones .es, y el Exchange de Betfair.es es un mercado aparte, así que la cuota real en España puede ser otra.
+
 
 `python3 comparador_cuotas.py --casas todas --regiones eu,uk` avisa cuando **cualquier casa** paga por encima de la cuota justa e indica cuál. En este modo la cuota justa de cada casa se calcula sin esa casa ni las de su grupo (p. ej. sin las dos Betfair Exchange). En los exchanges se descuenta la comisión (Betfair 5 %, Matchbook y Smarkets 2 %) y el EV usa la cuota neta. También admite una lista: `--casas betfair_ex_eu,betfair_sb_uk,williamhill`.
 
