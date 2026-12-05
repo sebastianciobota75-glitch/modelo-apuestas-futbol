@@ -110,6 +110,7 @@ def convertir(ruta_sqlite):
 
 
 HF_TEMPORADA = ("https://huggingface.co/datasets/minmaxxxer/nba-odds-2026-27/resolve/main/nba_2026_27_odds.csv")
+MARGEN_MEDIO = 1.039
 COPIA_TEMPORADA = os.path.join(RAIZ, "data", "nba", "nba_2026_27_odds.csv")
 
 
@@ -123,7 +124,9 @@ def temporada_actual(ruta_o_url):
         "Season": "2627", "Date": pd.to_datetime(d["date_et"]),
         "HomeTeam": d["home_team"].replace(RENOMBRES), "AwayTeam": d["away_team"].replace(RENOMBRES),
         "HomePts": d["home_score"].astype(float), "AwayPts": d["away_score"].astype(float),
-        "OddsH": d["close_fair_home_odds"], "OddsA": d["close_fair_away_odds"],
+        # Las cuotas de ese dataset son JUSTAS (sin margen). Para que el backtest no apueste a
+        # cuotas imposibles se les añade el margen medio de la casa histórica (3,9 %).
+        "OddsH": d["close_fair_home_odds"] / MARGEN_MEDIO, "OddsA": d["close_fair_away_odds"] / MARGEN_MEDIO,
         # allí -5.5 = local favorito por 5,5; aquí positivo = local favorito
         "Spread": -d["close_spread_home"], "OU": d["close_total"]})
     return out

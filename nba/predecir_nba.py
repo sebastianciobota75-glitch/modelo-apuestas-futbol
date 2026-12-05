@@ -152,7 +152,8 @@ def opciones_partido(r, p_local, mu_margen, mu_total, sd):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--archivo", help="CSV de próximos partidos (si no, The Odds API con ODDS_API_KEY)")
-    p.add_argument("--modelo", default="logistica_nba_mercado", help="logistica_nba_mercado, logistica_nba, gbm_nba")
+    p.add_argument("--modelo", default="mercado_corregido",
+                   help="mercado_corregido, logistica_nba_mercado, logistica_nba, gbm_nba")
     p.add_argument("--prob-min", type=float, default=0.80, help="probabilidad mínima de una selección")
     p.add_argument("--umbral", type=float, default=0.0, help="ventaja mínima (prob × cuota − 1)")
     p.add_argument("--banca", type=float, default=100.0)

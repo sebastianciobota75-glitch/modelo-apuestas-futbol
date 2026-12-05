@@ -9,6 +9,7 @@ entrenamiento temporada a temporada (walk-forward) y comparación honesta con el
 python nba/descargar_nba.py            # 2007/08-ene 2026 + temporada 2026/27 (Hugging Face) + últimos días (ESPN)
 python nba/entrenar_y_backtest_nba.py  # backtest + guarda resultados/nba/modelo_nba.joblib (≈30 s)
 python nba/predecir_nba.py --archivo nba/ejemplo_partidos_nba.csv   # o con ODDS_API_KEY
+python nba/experimentos_nba.py         # auditoría: cada mejora probada contra el mercado (≈3 min)
 ```
 
 `predecir_nba.py` escribe las selecciones como Winamax: *Gana Boston Celtics*,
@@ -32,7 +33,8 @@ python nba/predecir_nba.py --archivo nba/ejemplo_partidos_nba.csv   # o con ODDS
 | Probabilidad de ganador | Log loss | Brier | Acierto |
 |---|---|---|---|
 | **Mercado sin margen** (proporcional) | **0,5938** | **0,2042** | 68,0 % |
-| Modelo logístico + mercado | 0,5956 | 0,2050 | 68,0 % |
+| Mercado corregido (modelo por defecto) | 0,5940 | 0,2043 | 68,1 % |
+| Modelo logístico + mercado | 0,5957 | 0,2050 | 68,0 % |
 | Modelo logístico (solo baloncesto) | 0,6136 | 0,2128 | 66,0 % |
 | Gradient boosting | 0,6169 | 0,2140 | 65,8 % |
 | Elo | 0,6212 | 0,2160 | 65,4 % |
@@ -72,3 +74,37 @@ sin exigir ventaja, el 77 % se arruina (<20 €); exigiendo ventaja casi nunca s
 
 Archivos: `resultados/nba/resumen_nba.csv`, `lineas_nba.csv`, `reglas_80_nba.csv`, `calibracion_nba.csv`,
 `banca_nba.csv`, `beneficio_nba.png`.
+
+## Auditoría (5-dic-2026): errores encontrados y mejoras probadas
+
+Errores corregidos:
+1. **Cuotas de 2026/27 sin margen.** Ese dataset trae cuotas "justas" y el backtest apostaba a cuotas que ninguna
+   casa ofrece. Ahora se les añade el margen medio histórico (3,9 %).
+2. **Método para quitar el margen.** Shin daba a los favoritos más probabilidad de la real. En la NBA (mercado de
+   dos resultados) el método proporcional es el más preciso (log loss 0,5938 frente a 0,5942), y ahora es el usado.
+   Con Shin parecía que el mercado sobrevaloraba a los favoritos; con el proporcional está perfectamente calibrado
+   (pendiente 1,002), así que **no hay sesgo favorito-sorpresa que explotar**.
+3. **La regularización alejaba del mercado.** En la logística "mercado + baloncesto", la penalización encogía también
+   el peso del mercado y empeoraba la predicción (diferencia significativa, p < 0,001). El nuevo modelo
+   `mercado_corregido` deja el mercado sin penalizar y solo permite pequeñas correcciones.
+4. **Playoffs y campo neutral** (burbuja de Orlando 2020, finales de la NBA Cup en Las Vegas) no se distinguían:
+   el Elo daba ventaja de campo en pista neutral. Añadidos.
+
+Mejoras probadas (`resultados/nba/experimentos_nba.csv`, log loss fuera de muestra, test de Diebold-Mariano):
+
+| Experimento | Log loss | Frente al mercado |
+|---|---|---|
+| Solo baloncesto | 0,6135 | peor (p < 0,001) |
+| + playoffs y campo neutral | 0,6135 | igual que antes |
+| + más peso a las temporadas recientes | 0,6131 | mejora mínima |
+| + regularización elegida por validación | 0,6134 | igual |
+| Elo afinado (K, ventaja local, regresión) | 0,6136 | igual |
+| Mercado + baloncesto (antes) | 0,5957 | peor (p < 0,001) |
+| **Mercado corregido** | **0,5940** | empate (p = 0,37) |
+| Mercado solo | 0,5938 | — |
+
+Conclusión de ingeniero/tipster: con resultados y cuotas de cierre no hay ventaja. El mercado de cierre de la NBA
+ya contiene todo lo que estas variables saben. Lo que sí podría darla, y este modelo no tiene:
+- **Lesiones y descansos de estrellas** antes de que la cuota se mueva (el factor nº 1 en la NBA).
+- **Cuotas de apertura y su movimiento**: apostar pronto y medir el CLV (si tu cuota supera a la de cierre).
+- **Comparar casas**: apostar solo donde Winamax paga más que la media sin margen de otras casas.

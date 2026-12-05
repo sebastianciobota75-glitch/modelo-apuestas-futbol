@@ -31,6 +31,16 @@ ELO_K = 20
 ELO_LOCAL = 100        # ventaja de campo en puntos Elo (≈3 puntos de partido)
 ELO_REGRESION = 0.25   # vuelta a la media al empezar temporada
 VENTANA = 10
+# Primer partido de play-in/playoffs de cada temporada (comprobado: antes quedan 1.230 partidos)
+INICIO_PLAYOFFS = {
+    "0708": "2008-04-19", "0809": "2009-04-18", "0910": "2010-04-17", "1011": "2011-04-16", "1112": "2012-04-28",
+    "1213": "2013-04-20", "1314": "2014-04-19", "1415": "2015-04-18", "1516": "2016-04-16", "1617": "2017-04-15",
+    "1718": "2018-04-14", "1819": "2019-04-13", "1920": "2020-08-15", "2021": "2021-05-18", "2122": "2022-04-12",
+    "2223": "2023-04-11", "2324": "2024-04-16", "2425": "2025-04-15", "2526": "2026-04-14", "2627": "2027-04-13",
+}
+# Campo neutral: burbuja de Orlando (2020) y semifinales/final de la NBA Cup en Las Vegas
+NEUTRAL_DESDE_HASTA = [("2020-07-30", "2020-10-15")]
+NEUTRAL_FECHAS = {"2023-12-07", "2023-12-09", "2024-12-14", "2024-12-17", "2025-12-13", "2025-12-16"}
 ALFA_EWM = 0.15
 
 FEATURES_NBA = [
@@ -39,7 +49,7 @@ FEATURES_NBA = [
     "ewm_margen_h", "ewm_margen_a", "temp_margen_h", "temp_margen_a", "temp_vict_h", "temp_vict_a",
     "partidos_temp_h", "partidos_temp_a",
     "descanso_h", "descanso_a", "b2b_h", "b2b_a", "ult7_h", "ult7_a",
-    "dif_margen", "dif_ewm", "dif_descanso",
+    "dif_margen", "dif_ewm", "dif_descanso", "playoffs", "neutral",
 ]
 FEATURES_MERCADO = FEATURES_NBA + ["mkt_logit", "Spread", "OU"]
 # Para hándicap y total: los puntos van RELATIVOS a la media reciente de la liga.
@@ -50,7 +60,7 @@ FEATURES_LINEA = [
     "temp_margen_h", "temp_margen_a", "dif_margen", "dif_ewm",
     "descanso_h", "descanso_a", "b2b_h", "b2b_a", "ult7_h", "ult7_a", "dif_descanso",
     "forma_pf_rel_h", "forma_pf_rel_a", "forma_pc_rel_h", "forma_pc_rel_a", "forma_total_rel",
-    "ou_rel", "dias_sin_datos",
+    "ou_rel", "dias_sin_datos", "playoffs", "neutral",
 ]
 LIGA_VENTANA = 300  # anotaciones de equipo (≈150 partidos) para la media de la liga
 
@@ -60,7 +70,7 @@ def cargar_historico(ruta=DATOS):
     return df.sort_values(["Date", "HomeTeam"], kind="stable").reset_index(drop=True)
 
 
-def prob_mercado(df, metodo="shin"):
+def prob_mercado(df, metodo="proporcional"):
     """Probabilidad sin margen de que gane el local según la moneyline."""
     cuotas = df[["OddsH", "OddsA"]].to_numpy(float)
     return METODOS[metodo](cuotas)[:, 0]
@@ -70,10 +80,23 @@ def _mult_margen(margen, dif_elo_ganador):
     return ((abs(margen) + 3) ** 0.8) / (7.5 + 0.006 * dif_elo_ganador)
 
 
-def crear_features(df):
+def marcar_fase(df):
+    ini = df["Season"].map(INICIO_PLAYOFFS)
+    df["playoffs"] = (df["Date"] >= pd.to_datetime(ini)).astype(int)
+    neutral = df["Date"].dt.strftime("%Y-%m-%d").isin(NEUTRAL_FECHAS)
+    for a, b in NEUTRAL_DESDE_HASTA:
+        neutral |= df["Date"].between(a, b)
+    df["neutral"] = neutral.astype(int)
+    return df
+
+
+def crear_features(df, elo_k=None, elo_local=None, elo_regresion=None):
     """Añade las columnas de FEATURES_MERCADO y el objetivo y (1 si gana el local).
     Las filas sin resultado (partidos futuros) reciben features pero no actualizan el estado."""
-    df = df.copy()
+    elo_k = ELO_K if elo_k is None else elo_k
+    elo_local = ELO_LOCAL if elo_local is None else elo_local
+    elo_regresion = ELO_REGRESION if elo_regresion is None else elo_regresion
+    df = marcar_fase(df.copy())
     elo = defaultdict(lambda: ELO_INICIAL)
     temporada_equipo = {}
     ultimos = defaultdict(lambda: deque(maxlen=VENTANA))   # (pf, pc)
@@ -91,13 +114,14 @@ def crear_features(df):
             for t in (h, a):
                 if temporada_equipo.get(t) != s:  # nueva temporada
                     if t in temporada_equipo:
-                        elo[t] = ELO_INICIAL + (1 - ELO_REGRESION) * (elo[t] - ELO_INICIAL)
+                        elo[t] = ELO_INICIAL + (1 - elo_regresion) * (elo[t] - ELO_INICIAL)
                     temporada_equipo[t] = s
                     temp[t] = [0, 0.0, 0]
             f = {"_i": i}
             f["liga_pf"] = np.mean(liga) if liga else np.nan
             f["dias_sin_datos"] = min((fecha - ultima_fecha_liga).days, 120) if ultima_fecha_liga is not None else 0
-            dif = elo[h] + ELO_LOCAL - elo[a]
+            local = 0 if r["neutral"] else elo_local
+            dif = elo[h] + local - elo[a]
             f["elo_diff"], f["elo_prob"] = dif, 1 / (1 + 10 ** (-dif / 400))
             for t, suf in ((h, "h"), (a, "a")):
                 u = ultimos[t]
@@ -121,10 +145,10 @@ def crear_features(df):
         for r in pendientes:
             h, a = r["HomeTeam"], r["AwayTeam"]
             m = r["HomePts"] - r["AwayPts"]
-            dif = elo[h] + ELO_LOCAL - elo[a]
+            dif = elo[h] + (0 if r["neutral"] else elo_local) - elo[a]
             esperado = 1 / (1 + 10 ** (-dif / 400))
             real = 1.0 if m > 0 else 0.0
-            delta = ELO_K * _mult_margen(m, dif if m > 0 else -dif) * (real - esperado)
+            delta = elo_k * _mult_margen(m, dif if m > 0 else -dif) * (real - esperado)
             elo[h] += delta
             elo[a] -= delta
             for t, pf, pc in ((h, r["HomePts"], r["AwayPts"]), (a, r["AwayPts"], r["HomePts"])):
@@ -175,3 +199,47 @@ class CorreccionLinea:
 
     def predict(self, X):
         return self.modelo_.predict(X) + self.ajuste_
+
+
+class MercadoMasCorreccion:
+    """Probabilidad = sigmoide(a · logit_mercado + b + w · x), con penalización SOLO sobre w.
+
+    Si se mete el logit del mercado como una variable más en una logística regularizada,
+    la penalización encoge también su coeficiente y aleja la predicción del mercado (que es
+    lo más fiable que tenemos). Aquí el mercado entra sin penalizar y las variables de
+    baloncesto solo pueden corregirlo un poco (lam controla cuánto)."""
+
+    def __init__(self, feats, lam=10.0, col_mercado="mkt_logit"):
+        self.feats, self.lam, self.col_mercado = feats, lam, col_mercado
+
+    def _X(self, df):
+        X = df[self.feats].to_numpy(float)
+        X = np.where(np.isnan(X), self.media_, X)
+        return (X - self.media_) / self.escala_
+
+    def fit(self, df, y):
+        from scipy.optimize import minimize
+        X0 = df[self.feats].to_numpy(float)
+        self.media_ = np.nanmean(X0, axis=0)
+        self.escala_ = np.nanstd(X0, axis=0) + 1e-9
+        X, m, y = self._X(df), df[self.col_mercado].to_numpy(float), np.asarray(y, float)
+        n = len(y)
+
+        def perdida(th):
+            a, b, w = th[0], th[1], th[2:]
+            z = a * m + b + X @ w
+            p = 1 / (1 + np.exp(-z))
+            ll = -np.mean(y * np.log(p + 1e-12) + (1 - y) * np.log(1 - p + 1e-12))
+            g = p - y
+            grad = np.concatenate([[np.mean(g * m), np.mean(g)], X.T @ g / n + 2 * self.lam * w / n])
+            return ll + self.lam * (w @ w) / n, grad
+
+        th0 = np.concatenate([[1.0, 0.0], np.zeros(X.shape[1])])
+        self.theta_ = minimize(perdida, th0, jac=True, method="L-BFGS-B").x
+        return self
+
+    def predict_proba(self, df):
+        a, b, w = self.theta_[0], self.theta_[1], self.theta_[2:]
+        z = a * df[self.col_mercado].to_numpy(float) + b + self._X(df) @ w
+        p = 1 / (1 + np.exp(-z))
+        return np.column_stack([1 - p, p])

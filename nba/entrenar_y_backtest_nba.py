@@ -30,7 +30,7 @@ from sklearn.metrics import brier_score_loss, log_loss
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from features_nba import CorreccionLinea, FEATURES_LINEA, FEATURES_MERCADO, FEATURES_NBA, RAIZ, cargar_historico, crear_features
+from features_nba import CorreccionLinea, MercadoMasCorreccion, FEATURES_LINEA, FEATURES_MERCADO, FEATURES_NBA, RAIZ, cargar_historico, crear_features
 
 SALIDA = os.path.join(RAIZ, "resultados", "nba")
 PRIMERA_TEMPORADA_TEST = "1011"   # 07/08 calienta el Elo; 08/09-09/10 solo entrenan
@@ -46,6 +46,8 @@ MODELOS = {
         max_iter=200, learning_rate=0.03, max_depth=3, l2_regularization=1.0)),
     "logistica_nba_mercado": (FEATURES_MERCADO, lambda: make_pipeline(
         SimpleImputer(), StandardScaler(), LogisticRegression(C=0.05, max_iter=2000))),
+    # El mercado entra sin penalizar; el baloncesto solo lo corrige un poco (ver experimentos_nba.py)
+    "mercado_corregido": (FEATURES_NBA + ["mkt_logit"], lambda: MercadoMasCorreccion(FEATURES_NBA, 1e4)),
 }
 REGRESIONES = {  # (features, objetivo, columna de la línea)
     "margen": (FEATURES_LINEA, "margen", "Spread"),
@@ -207,8 +209,8 @@ def main():
           f"{preds['Season'].min()}-{preds['Season'].max()}")
     print("\n1) Calidad de las probabilidades (menor es mejor):")
     from features_nba import prob_mercado
-    calidad = [("mercado (moneyline sin margen, Shin)", preds["mkt_h"]),
-               ("mercado (sin margen, proporcional)", prob_mercado(preds, "proporcional")),
+    calidad = [("mercado (moneyline sin margen, proporcional)", preds["mkt_h"]),
+               ("mercado (sin margen, Shin)", prob_mercado(preds, "shin")),
                ("mercado (sin margen, potencia)", prob_mercado(preds, "potencia")),
                ("Elo solo", preds["elo_prob"])]
     calidad += [(m, preds[m]) for m in MODELOS]
@@ -255,7 +257,7 @@ def main():
     with pd.option_context("display.width", 220, "display.max_columns", 20):
         print("\n3) Hándicap y totales contra la línea (cuota supuesta 1,91):\n", lineas.to_string(index=False))
 
-    mejor = "logistica_nba_mercado"
+    mejor = "mercado_corregido"
     r80 = reglas_80(preds, mejor, rng)
     r80.to_csv(os.path.join(SALIDA, "reglas_80_nba.csv"), index=False)
     cal = calibracion(preds, mejor)
