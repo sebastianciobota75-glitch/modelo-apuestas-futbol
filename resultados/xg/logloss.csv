@@ -1,0 +1,10 @@
+mercado_apuesta,modelo,partidos,log_loss,brier
+1X2,mercado,12598,0.97245,0.57807
+1X2,futbol,12598,0.99107,0.59049
+1X2,futbol_xg,12598,0.98792,0.58801
+1X2,futbol_mercado,12598,0.97364,0.57864
+1X2,futbol_mercado_xg,12598,0.97687,0.58059
+"Más/menos 2,5",mercado_ou,12456,0.67076,0.23904
+"Más/menos 2,5",poisson_futbol,12456,0.68006,0.24355
+"Más/menos 2,5",poisson_xg,12456,0.67668,0.2419
+"Más/menos 2,5",mercado_ou_xg,12456,0.67182,0.23956

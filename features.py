@@ -16,9 +16,12 @@ RAIZ = os.path.dirname(os.path.abspath(__file__))
 ALIAS = {
     "AvgH": ["AvgH", "BbAvH"], "AvgD": ["AvgD", "BbAvD"], "AvgA": ["AvgA", "BbAvA"],
     "MaxH": ["MaxH", "BbMxH"], "MaxD": ["MaxD", "BbMxD"], "MaxA": ["MaxA", "BbMxA"],
+    "Avg>2.5": ["Avg>2.5", "BbAv>2.5"], "Avg<2.5": ["Avg<2.5", "BbAv<2.5"],
+    "Max>2.5": ["Max>2.5", "BbMx>2.5"], "Max<2.5": ["Max<2.5", "BbMx<2.5"],
 }
 COLS = ["Div", "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR", "HST", "AST",
-        "B365H", "B365D", "B365A", "PSH", "PSD", "PSA", "PSCH", "PSCD", "PSCA"]
+        "B365H", "B365D", "B365A", "PSH", "PSD", "PSA", "PSCH", "PSCD", "PSCA", "HxG", "AxG",
+        "B365>2.5", "B365<2.5", "PC>2.5", "PC<2.5"]
 
 VENTANA = 6          # partidos para la "forma"
 ELO_K = 20

@@ -21,11 +21,13 @@ import numpy as np
 import pandas as pd
 
 import bajas as bj
+import goles_xg as gx
 import margen
 import modelos_goles as mg
 import montecarlo as mc
 from comparar_modelos import probabilidades_todas
 from features import RAIZ, cargar_historico, crear_features, parsear_fecha
+from xg import añadir_features_xg
 
 SALIDA = os.path.join(RAIZ, "resultados")
 N_SIM = 200_000
@@ -111,6 +113,8 @@ def analizar(equipo, partidos, cuotas_casa, casa="Winamax"):
     prox["_nuevo"] = True
     todo = pd.concat([hist.assign(_nuevo=False), prox], ignore_index=True).sort_values(["Date", "Div"], kind="stable")
     df = crear_features(todo.reset_index(drop=True))
+    df = añadir_features_xg(df)
+    modelo_xg = gx.cargar_modelo()
     finales = joblib.load(os.path.join(SALIDA, "modelos_todos.joblib"))
     df = probabilidades_todas(df, finales, desde=prox["Date"].min())
     df = df[df["_nuevo"] == True]
@@ -123,8 +127,12 @@ def analizar(equipo, partidos, cuotas_casa, casa="Winamax"):
         base = "ensamble_mercado" if hay_mercado else "ensamble"
         p1x2 = f[[f"{base}_H", f"{base}_D", f"{base}_A"]].to_numpy(float)
         lam0, mu0, rho = _dc_lambdas(hist, f["Div"], L, V, f["Date"])
-        # 1X2 del mejor modelo + total de goles de Dixon-Coles
-        lam, mu = mc.lambdas_desde_1x2(p1x2[0], p1x2[2], lam0 + mu0, rho)
+        partido = f"{L}-{V}"
+        cq = cuotas_casa[cuotas_casa["Partido"] == partido]
+        # 1X2 del mejor modelo + total de goles: cuotas de Más/Menos si las hay, si no
+        # Poisson con xG, y si tampoco, Dixon-Coles (orden según experimentos_xg.py)
+        total, fuente_total = gx.total_goles(f, cq, lam0 + mu0, modelo_xg)
+        lam, mu = mc.lambdas_desde_1x2(p1x2[0], p1x2[2], total, rho)
         # Bajas: con cuotas, el mercado ya las descuenta en el 1X2, así que solo se ajustan los goles
         # esperados a medias; sin cuotas se aplica el ajuste completo.
         lam_b, mu_b, il, iv = bj.ajustar_goles(lam, mu, L, V, bajas)
@@ -139,8 +147,6 @@ def analizar(equipo, partidos, cuotas_casa, casa="Winamax"):
         # (las etiquetas L/V solo nombran al local y al visitante; el rival real varía en cada partido)
         frec = {(m, a): p for m, a, p, *_ in mc.mercados(prev["FTHG"].to_numpy(int), prev["FTAG"].to_numpy(int), L, V)}
         ctx = _contexto(hist, raw, f, equipo, bajas)
-        partido = f"{L}-{V}"
-        cq = cuotas_casa[cuotas_casa["Partido"] == partido]
         filas = []
         for mer, ap, pg, pp, pm in mc.mercados(gl, gv, L, V, vmax):
             fr = frec.get((mer, ap), np.nan)
@@ -165,7 +171,7 @@ def analizar(equipo, partidos, cuotas_casa, casa="Winamax"):
                         "P(1)_modelo_sin_bajas%": round(100 * p1x2[0], 1),
                         "P(1)%": round(100 * (d > 0).mean(), 1), "P(X)%": round(100 * (d == 0).mean(), 1),
                         "P(2)%": round(100 * (d < 0).mean(), 1),
-                        "Goles_esperados": f"{lam:.2f} - {mu:.2f}", "Impacto_bajas": f"{L} {il:.1f} / {V} {iv:.1f}",
+                        "Goles_esperados": f"{lam:.2f} - {mu:.2f}", "Fuente_total_goles": fuente_total, "Impacto_bajas": f"{L} {il:.1f} / {V} {iv:.1f}",
                         "Marcadores_mas_probables": ", ".join(f"{s} ({100 * p:.1f}%)" for s, p in top[:5])})
     return pd.concat(tablas, ignore_index=True), pd.DataFrame(resumen)
 

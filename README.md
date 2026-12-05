@@ -90,6 +90,32 @@ Calidad de las probabilidades (log loss, menor es mejor): casas de apuestas **0,
 
 Tabla completa (también con las mejores cuotas del mercado) en `resultados/resumen.csv`; gráfico en `resultados/beneficio.png`.
 
+## Goles esperados (xG) e historial de cuotas (experimentos_xg.py, historial_cuotas.py)
+
+```bash
+python descargar_xg.py           # xG de Understat, 5 ligas desde 2018/19 (data/xg/understat_partidos.csv)
+python experimentos_xg.py        # backtest con y sin xG (≈4 min) -> resultados/xg/
+python historial_cuotas.py capturar --ligas SP1 E0   # foto de cuotas (4 créditos de The Odds API)
+python historial_cuotas.py cierres                   # cuota de cierre y CLV de las selecciones del registro
+python historial_cuotas.py informe                   # dónde paga Winamax más (o menos) que lo justo
+```
+
+`xg.py` añade, para cada equipo y antes de cada partido, medias exponenciales de xG a favor y en contra, xG sin penaltis, pases al área ("deep"), presión (PPDA) y "suerte" (goles − xG). Si el CSV de football-data trae `HxG`/`AxG` (como `SP1_2627.csv`), también los usa.
+
+**Resultado del backtest** (12.598 partidos, 2019/20 a 2025/26, entrenando solo con temporadas anteriores; log loss, menos es mejor):
+
+| Mercado | Sin xG | Con xG | Cuotas de las casas | ¿Mejora el xG? |
+|---|---|---|---|---|
+| 1X2 sin cuotas | 0,9911 | **0,9879** | 0,9725 | Sí (IC 95 % −0,0055 / −0,0007), pero sigue lejos de las casas |
+| 1X2 con cuotas | 0,9736 | 0,9769 | **0,9725** | No: con cuotas, el xG añade ruido (las casas ya lo usan) |
+| Más/menos 2,5 (Poisson) | 0,6801 | **0,6767** | 0,6708 | Sí frente al Poisson, no frente a la cuota |
+
+Para el Montecarlo de mercados (`analizar_equipo.py`) lo que más importa es el total de goles. Comparado en marcador exacto, más/menos 2,5, ambos marcan y "gana por 2 o más" (`resultados/xg/motor_mercados.csv`), el mejor total sale de **las cuotas de Más/Menos**, después del Poisson con xG y por último del Dixon-Coles que se usaba. `goles_xg.py` aplica ese orden: si `data/cuotas_winamax.csv` trae "Goles totales", el total sale de ahí; si no, del Poisson con xG; si tampoco, Dixon-Coles. El resumen dice qué fuente usó (`Fuente_total_goles`).
+
+**Alineaciones**: no hay histórico gratis de onces confirmados para validar su efecto con backtest; `bajas.py` sigue leyéndolos en directo con `API_FOOTBALL_KEY`.
+
+**Historial de cuotas**: `historial_cuotas.py` guarda cada foto en `data/historial_cuotas.db` (no se sube al repo). La última foto antes del inicio hace de cuota de cierre: rellena `cuota_cierre` y `prob_mercado` (Pinnacle sin margen) en la tabla `selecciones` de `data/apuestas.db` para selecciones de Resultado y Total de goles. Hándicaps, "gana por N goles", combinadas y crear apuesta no vienen en la API y hay que apuntarlas a mano. En la primera foto (5/12/2026, 16 partidos) Winamax FR/DE pagaba de media un 10-12 % menos que la cuota justa de Pinnacle en el 1X2, y en ningún caso más.
+
 ## Lectura honesta
 
 - El modelo **solo con datos de fútbol pierde dinero** (−9,5 %): las casas ya incorporan Elo, forma y tiros, y además cobran margen.

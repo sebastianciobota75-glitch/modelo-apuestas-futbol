@@ -1,0 +1,8 @@
+comparacion,dif_log_loss,IC95_bajo,IC95_alto,prob_mejora
+1X2: futbol_xg - futbol,-0.00315,-0.00548,-0.00074,0.996
+1X2: futbol_mercado_xg - futbol_mercado,0.00323,0.00183,0.00463,0.0
+1X2: futbol_mercado_xg - mercado,0.00442,0.00242,0.00639,0.0
+1X2: futbol_xg - mercado,0.01547,0.01251,0.01857,0.0
+"2,5: poisson_xg - poisson_futbol",-0.00338,-0.00457,-0.00217,1.0
+"2,5: poisson_xg - mercado_ou",0.00593,0.00423,0.00768,0.0
+"2,5: mercado_ou_xg - mercado_ou",0.00106,-3e-05,0.00219,0.0285

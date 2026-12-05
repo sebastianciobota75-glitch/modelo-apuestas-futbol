@@ -1,0 +1,5 @@
+total_de_goles,partidos,marcador exacto,"más/menos 2,5",ambos marcan,gana por 2 o más
+Dixon-Coles aprox. (Elo+forma+tiros),3000,2.87716,0.679,0.68375,0.63462
+Poisson con xG,3000,2.87678,0.67842,0.68364,0.63426
+"cuotas 1X2 y 2,5 + xG",3000,2.87565,0.67743,0.6836,0.63397
+"cuotas Más/Menos 2,5",3000,2.87322,0.67577,0.68277,0.63347

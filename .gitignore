@@ -1,3 +1,9 @@
 resultados/predicciones.csv
 resultados/predicciones_todos_modelos.csv
 resultados/apuestas.csv
+__pycache__/
+data/historial_cuotas.db
+resultados/historial/
+resultados/modelos_todos.joblib
+resultados/cache_modelos_goles.csv
+resultados/xg/predicciones_xg.csv.gz
