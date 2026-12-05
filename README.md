@@ -2,6 +2,10 @@
 
 Analiza ~18.000 partidos de LaLiga, Premier, Bundesliga, Serie A y Ligue 1 (temporadas 2016/17 a 2025/26, datos de football-data.co.uk con cuotas), estima la probabilidad de 1 / X / 2 y busca **apuestas de valor**: aquellas donde `probabilidad_modelo × cuota > 1`.
 
+## NBA
+
+Hay un modelo de baloncesto (ganador, hándicap y total de puntos) en [`nba/`](nba/README.md). Resumen: no supera al mercado.
+
 ## Cómo usarlo
 
 ```bash
