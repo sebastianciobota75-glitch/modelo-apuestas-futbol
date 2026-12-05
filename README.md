@@ -116,6 +116,30 @@ Para el Montecarlo de mercados (`analizar_equipo.py`) lo que más importa es el 
 
 **Historial de cuotas**: `historial_cuotas.py` guarda cada foto en `data/historial_cuotas.db` (no se sube al repo). La última foto antes del inicio hace de cuota de cierre: rellena `cuota_cierre` y `prob_mercado` (Pinnacle sin margen) en la tabla `selecciones` de `data/apuestas.db` para selecciones de Resultado y Total de goles. Hándicaps, "gana por N goles", combinadas y crear apuesta no vienen en la API y hay que apuntarlas a mano. En la primera foto (5/12/2026, 16 partidos) Winamax FR/DE pagaba de media un 10-12 % menos que la cuota justa de Pinnacle en el 1X2, y en ningún caso más.
 
+## Stake: escala 10-50, Kelly, Martingala y D'Alembert (stakes.py, mejor_apuesta.py)
+
+```bash
+python mejor_apuesta.py resultados/analisis_barcelona_mercados.csv   # mejor selección de cada partido
+python stakes.py ordenar selecciones.csv                              # stake 10-50, de mayor a menor
+python stakes.py stake --banca 106.88 --cuota 1.76 --prob 53.2 --racha GPP
+python stakes.py simular                                              # comparación de métodos (resultados/stakes/)
+```
+
+- **Stake 10-50** es la valoración de la apuesta, no los puntos: 10 = poco segura, 50 = muy segura. Sale de la probabilidad del modelo (55 % o menos → 10, 90 % o más → 50, de 5 en 5). Todo se lista de mayor a menor stake.
+- **Mejor selección por partido**: `mejor_apuesta.py` mira todos los mercados del Montecarlo y elige la que más hace crecer la banca con ¼ de Kelly (premia a la vez acierto y cuota). Da también la más segura con cuota mínima 1,15 y avisa si ninguna tiene valor.
+- **Kelly** (¼): apuesta según la ventaja; si el modelo no ve valor, dice 0. **Martingala** dobla tras cada fallo; **D'Alembert** sube una unidad tras fallo y baja una tras acierto. Todos con el tope del 20 % de la banca.
+
+Simulación (`resultados/stakes/simulacion_stakes.csv`, 5.000 series de 300 apuestas a cuota 1,40-2,00 del backtest, banca 106,88):
+
+| Método | Apostando a todo (EV −3,6 %): banca mediana | Prob. de perder la mitad | Solo con valor: banca mediana | Prob. de perder la mitad |
+|---|---|---|---|---|
+| Plano (2 %) | 85 | 23 % | 110 | 6 % |
+| ¼ Kelly | 110 | 0 % | 116 | 1 % |
+| Martingala | 45 | 69 % | 112 | 48 % |
+| D'Alembert | 14 | 77 % | 125 | 53 % |
+
+Martingala y D'Alembert no cambian el valor de las apuestas: solo concentran el riesgo. Con apuestas sin valor hunden la banca; con valor, la mediana sube algo pero la mitad de las veces se pierde media banca por el camino. ¼ Kelly es el único que protege la banca, porque deja de apostar cuando no hay ventaja.
+
 ## Lectura honesta
 
 - El modelo **solo con datos de fútbol pierde dinero** (−9,5 %): las casas ya incorporan Elo, forma y tiros, y además cobran margen.
