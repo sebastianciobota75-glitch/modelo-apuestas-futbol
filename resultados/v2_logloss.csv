@@ -1,0 +1,13 @@
+modelo,logloss_todo,brier_todo,logloss_ult2_temporadas,brier_ult2_temporadas,logloss_primeras_8_jornadas,brier_primeras_8_jornadas
+mercado_cuota_media,0.9712,0.5772,0.9747,0.5798,0.9701,0.5765
+futbol,0.9899,0.5897,0.9895,0.5899,0.992,0.5917
+futbol_vida1,0.9908,0.5903,0.9899,0.5903,0.993,0.5923
+futbol_vida2,0.9902,0.5899,0.9893,0.5898,0.9925,0.5919
+futbol_vida4,0.99,0.5898,0.9892,0.5897,0.9923,0.5918
+futbol_x3_ult2,0.9902,0.5899,0.9897,0.5901,0.9925,0.5919
+futbol_plantilla,0.9832,0.585,0.9822,0.5847,0.9848,0.5865
+futbol_plantilla_vida2,0.9833,0.5851,0.9815,0.5843,0.9849,0.5866
+mercado,0.972,0.5776,0.9733,0.5788,0.9719,0.5778
+mercado_vida2,0.9724,0.578,0.9726,0.5785,0.9725,0.5782
+mercado_plantilla,0.9728,0.578,0.9731,0.5787,0.9721,0.578
+mercado_plantilla_vida2,0.9731,0.5783,0.9721,0.5783,0.9723,0.5782
