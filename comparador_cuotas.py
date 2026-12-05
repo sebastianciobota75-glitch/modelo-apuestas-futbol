@@ -1,4 +1,4 @@
-"""Comparador de cuotas entre casas: ¿cuándo paga Winamax más que el consenso del mercado?
+"""Comparador de cuotas entre casas: ¿cuándo paga Winamax (o cualquier casa, con --casas todas) más que el consenso?
 
 Para cada selección de Winamax calcula la cuota justa del mercado (sin margen) y avisa cuando Winamax paga
 más que esa cuota justa (valor) o mucho más (posible error de cuota).
@@ -52,6 +52,17 @@ NOMBRE_CASA = {"pinnacle": "Pinnacle", "winamax_fr": "Winamax FR", "winamax_de":
                "betfair_ex_eu": "Betfair Exchange", "williamhill": "William Hill", "unibet_fr": "Unibet",
                "betclic_fr": "Betclic", "marathonbet": "Marathonbet", "onexbet": "1xBet", "sport888": "888sport",
                "winamax_es": "Winamax ES (a mano)"}
+# Comisión sobre la ganancia neta en los exchanges (Betfair: 5 % tarifa base; Matchbook y Smarkets: 2 %)
+COMISION = {"betfair_ex_eu": 0.05, "betfair_ex_uk": 0.05, "matchbook": 0.02, "smarkets": 0.02}
+NOMBRE_CASA.update({"betfair_ex_uk": "Betfair Exchange UK", "betfair_sb_uk": "Betfair Sportsbook", "matchbook": "Matchbook",
+                    "smarkets": "Smarkets", "paddypower": "Paddy Power", "skybet": "Sky Bet", "ladbrokes_uk": "Ladbrokes",
+                    "coral": "Coral", "betfred_uk": "Betfred", "betway": "Betway", "betvictor": "BetVictor",
+                    "unibet_uk": "Unibet UK", "betsson": "Betsson", "nordicbet": "NordicBet", "tipico_de": "Tipico",
+                    "pmu_fr": "PMU", "leovegas": "LeoVegas", "leovegas_se": "LeoVegas SE", "coolbet": "Coolbet",
+                    "unibet_nl": "Unibet NL", "unibet_se": "Unibet SE", "codere_it": "Codere", "betano_uk": "Betano",
+                    "boylesports": "BoyleSports", "virginbet": "Virgin Bet", "livescorebet": "LiveScore Bet",
+                    "grosvenor": "Grosvenor", "casumo": "Casumo", "everygame": "Everygame", "betonlineag": "BetOnline",
+                    "mybookieag": "MyBookie", "gtbets": "GTbets", "betanysports": "BetAnySports"})
 NBA = "basketball_nba"
 MERCADOS_FUTBOL = "h2h,totals"
 MERCADOS_NBA = "h2h,spreads,totals"
@@ -82,9 +93,12 @@ def coma(x, d=2):
 
 
 # ---------------------------------------------------------------- descarga
+REGIONES = None  # si se fija (--regiones), se piden regiones enteras en vez de la lista CASAS
+
+
 def pedir(ruta, mercados, clave):
-    q = urllib.parse.urlencode({"apiKey": clave, "bookmakers": ",".join(CASAS), "markets": mercados,
-                                "oddsFormat": "decimal", "dateFormat": "iso"})
+    casas = {"regions": REGIONES} if REGIONES else {"bookmakers": ",".join(CASAS)}
+    q = urllib.parse.urlencode({"apiKey": clave, **casas, "markets": mercados, "oddsFormat": "decimal", "dateFormat": "iso"})
     datos, cab = _get_json(f"{URL}/{ruta}?{q}")
     print(f"  {ruta.split('/')[0]}: créditos gastados {cab.get('x-requests-last', '?')}, "
           f"restantes {cab.get('x-requests-remaining', '?')}")
@@ -129,6 +143,8 @@ def a_tabla(eventos):
         H, A = e["home_team"], e["away_team"]
         for bk in e.get("bookmakers", []):
             for mk in bk.get("markets", []):
+                if mk["key"].endswith("_lay"):  # en un exchange, la cuota "en contra" no es una apuesta a favor
+                    continue
                 for o in mk.get("outcomes", []):
                     nombre, punto = o.get("name"), o.get("point")
                     if mk["key"] in ("h2h", "draw_no_bet"):
@@ -166,10 +182,10 @@ def quitar_margen(t):
     return t
 
 
-def consenso(t):
-    """Probabilidad justa por selección: Pinnacle si está; si no, mediana de las demás casas (≥3)."""
+def consenso(ref):
+    """Probabilidad justa por selección con las casas de `ref` (sin la casa que se evalúa):
+    Pinnacle si está; si no, mediana de las demás casas sin margen (≥3)."""
     clave = ["id", "mercado", "linea", "lado"]
-    ref = t[~t["casa"].str.startswith("winamax")]
     filas = []
     for k, g in ref.dropna(subset=["prob_casa"]).groupby(clave, dropna=False):
         pin = g[g["casa"] == "pinnacle"]
@@ -273,21 +289,42 @@ def etiqueta(r):
     return str(lado)
 
 
-def comparar(t, ev_min, ev_error, prob_min):
-    t = quitar_margen(t)
-    c = derivados(consenso(t), t)
-    win = t[t["casa"].str.startswith("winamax")].copy()
-    # Preferencia: Winamax ES a mano > Winamax FR > Winamax DE
-    orden = {"winamax_es": 0, "winamax_fr": 1, "winamax_de": 2}
-    win["_o"] = win["casa"].map(orden)
-    win = win.sort_values("_o").drop_duplicates(["id", "mercado", "linea", "lado"]).drop(columns="_o")
-    win["linea_k"] = win["linea"].fillna(-999)
+def _cruzar(obj, c):
+    obj = obj.copy()
+    obj["linea_k"] = obj["linea"].fillna(-999)
+    c = c.copy()
     c["linea_k"] = c["linea"].fillna(-999)
-    x = win.merge(c.drop(columns="linea"), on=["id", "mercado", "linea_k", "lado"], how="inner").drop(columns="linea_k")
+    return obj.merge(c.drop(columns="linea"), on=["id", "mercado", "linea_k", "lado"], how="inner").drop(columns="linea_k")
+
+
+def comparar(t, ev_min, ev_error, prob_min, casas="winamax"):
+    """casas='winamax': solo Winamax (ES a mano > FR > DE). casas='todas': cada casa contra el consenso de las demás.
+    También vale una lista de claves separada por comas (p. ej. 'betfair_ex_eu,betfair_sb_uk,williamhill')."""
+    t = quitar_margen(t)
+    trozos = []
+    if casas == "winamax":
+        win = t[t["casa"].str.startswith("winamax")].copy()
+        orden = {"winamax_es": 0, "winamax_fr": 1, "winamax_de": 2}
+        win["_o"] = win["casa"].map(orden)
+        win = win.sort_values("_o").drop_duplicates(["id", "mercado", "linea", "lado"]).drop(columns="_o")
+        c = derivados(consenso(t[~t["casa"].str.startswith("winamax")]), t)
+        trozos.append(_cruzar(win, c))
+    else:
+        lista = sorted(t["casa"].unique()) if casas == "todas" else [k.strip() for k in casas.split(",")]
+        for casa in lista:
+            # Las casas del mismo grupo (Winamax FR/DE/ES, Betfair...) no cuentan para el consenso de su hermana
+            grupo = casa.split("_")[0]
+            ref = t[t["casa"].str.split("_").str[0] != grupo]
+            c = derivados(consenso(ref), t)
+            trozos.append(_cruzar(t[t["casa"] == casa], c))
+    x = pd.concat(trozos, ignore_index=True) if trozos else pd.DataFrame()
     if x.empty:
         return x
+    # En los exchanges se paga comisión sobre la ganancia: se compara la cuota neta
+    com = x["casa"].map(COMISION).fillna(0.0)
+    x["cuota_neta"] = 1 + (x["cuota"] - 1) * (1 - com)
     x["cuota_justa"] = 1 / x["prob_justa"]
-    x["ev_%"] = 100 * (x["cuota"] * x["prob_justa"] - 1)
+    x["ev_%"] = 100 * (x["cuota_neta"] * x["prob_justa"] - 1)
     x["diferencia_vs_mejor_otra_%"] = 100 * (x["cuota"] / x["mejor_otra"] - 1)
     x["mercado_winamax"] = [MERCADO_WINAMAX.get((d, m), m).format(equipo=h if str(l).startswith("1:") else v)
                             for d, m, l, h, v in zip(x["deporte"], x["mercado"], x["lado"], x["local"], x["visitante"])]
@@ -304,21 +341,22 @@ def comparar(t, ev_min, ev_error, prob_min):
     x["cumple_80"] = x["prob_justa"] >= prob_min
 
     def justificar(r):
-        p = f"Winamax paga {coma(r['cuota'])} en «{r['apuesta']}» ({r['mercado_winamax']}). "
+        neta = f" ({coma(r['cuota_neta'])} tras la comisión del exchange)" if r["cuota_neta"] < r["cuota"] - 1e-9 else ""
+        p = f"{NOMBRE_CASA.get(r['casa'], r['casa'])} paga {coma(r['cuota'])}{neta} en «{r['apuesta']}» ({r['mercado_winamax']}). "
         p += f"Cuota justa del mercado: {coma(r['cuota_justa'])} ({coma(100 * r['prob_justa'], 1)} %, {r['fuente_consenso']}). "
         if pd.notna(r["mejor_otra"]):
             p += (f"Otras {int(r['n_casas'])} casas: media {coma(r['cuota_media'])}, mejor {coma(r['mejor_otra'])} "
                   f"({r['casa_mejor_otra']}). ")
         p += f"Valor esperado {'+' if r['ev_%'] >= 0 else ''}{coma(r['ev_%'], 1)} %."
         if r["aviso"] == "POSIBLE ERROR DE CUOTA":
-            p += " Diferencia muy grande: comprueba que la línea y el mercado son los mismos; si es un error, Winamax puede anularla."
+            p += " Diferencia muy grande: comprueba que la línea y el mercado son los mismos; si es un error, la casa puede anularla."
         return p
     x["justificacion"] = x.apply(justificar, axis=1)
     cols = ["aviso", "cumple_80", "deporte", "div", "inicio", "partido", "mercado_winamax", "apuesta", "casa",
-            "cuota", "cuota_justa", "prob_justa", "ev_%", "fuente_consenso", "n_casas", "cuota_media", "mejor_otra",
+            "cuota", "cuota_neta", "cuota_justa", "prob_justa", "ev_%", "fuente_consenso", "n_casas", "cuota_media", "mejor_otra",
             "casa_mejor_otra", "diferencia_vs_mejor_otra_%", "justificacion"]
     x = x[cols].sort_values("ev_%", ascending=False)
-    x["casa"] = x["casa"].map(NOMBRE_CASA)
+    x["casa"] = x["casa"].map(lambda k: NOMBRE_CASA.get(k, k))
     for col, d in (("cuota_justa", 3), ("prob_justa", 4), ("ev_%", 2), ("diferencia_vs_mejor_otra_%", 2)):
         x[col] = x[col].round(d)
     return x
@@ -336,6 +374,11 @@ def main():
     ap.add_argument("--ev-min", type=float, default=0.02, help="EV mínimo para marcar VALOR (0,02 = 2 %%)")
     ap.add_argument("--ev-error", type=float, default=0.10, help="EV para marcar POSIBLE ERROR DE CUOTA")
     ap.add_argument("--prob-min", type=float, default=0.80, help="regla de sebas: probabilidad mínima")
+    ap.add_argument("--casas", default="winamax",
+                    help="'winamax' (por defecto), 'todas' (cada casa contra las demás) o claves separadas por comas")
+    ap.add_argument("--regiones", default=None,
+                    help="regiones de The Odds API en vez de la lista fija de 10 casas, p. ej. 'eu,uk' "
+                         "(1 crédito por región y mercado; 'uk' trae Betfair Sportsbook, Paddy Power, Sky Bet...)")
     a = ap.parse_args()
 
     if a.cache:
@@ -346,6 +389,8 @@ def main():
         if not clave:
             raise SystemExit("Falta ODDS_API_KEY. Sácala gratis en https://the-odds-api.com (botón 'Get API Key') y ponla "
                              "en ~/.config/apuestas/env como ODDS_API_KEY=tu_clave, o usa --cache con un JSON guardado.")
+        global REGIONES
+        REGIONES = a.regiones
         ligas = [l for l in a.ligas.split(",") if l in ODDS_API_LIGAS]
         eventos = descargar(ligas, not a.sin_nba, a.corners, clave, a.max_partidos_corners)
         os.makedirs(DIR_CACHE, exist_ok=True)
@@ -359,13 +404,14 @@ def main():
         t = pd.concat([t, manual], ignore_index=True)
     if t.empty:
         raise SystemExit("La API no devolvió cuotas.")
-    res = comparar(t, a.ev_min, a.ev_error, a.prob_min)
+    res = comparar(t, a.ev_min, a.ev_error, a.prob_min, a.casas)
     os.makedirs(DIR_SALIDA, exist_ok=True)
     salida = os.path.join(DIR_SALIDA, f"comparador_{datetime.now():%Y-%m-%d}.csv")
     res.to_csv(salida, index=False)
 
     n_win = t["casa"].str.startswith("winamax").groupby(t["id"]).any().sum()
-    print(f"\n{t['id'].nunique()} partidos, {n_win} con cuotas de Winamax, {len(res)} selecciones comparadas -> {salida}")
+    print(f"\n{t['id'].nunique()} partidos, {n_win} con cuotas de Winamax, {t['casa'].nunique()} casas, "
+          f"{len(res)} selecciones comparadas ({a.casas}) -> {salida}")
     for titulo, sub in (("POSIBLES ERRORES DE CUOTA", res[res["aviso"] == "POSIBLE ERROR DE CUOTA"]),
                         (f"VALOR con probabilidad ≥ {a.prob_min:.0%} (regla de sebas)",
                          res[(res["aviso"] == "VALOR") & res["cumple_80"]]),

@@ -139,6 +139,12 @@ Lectura honesta:
 - Con la regla del 80 % casi nunca hay valor: los favoritos claros vienen con poco margen de error en todas las casas (32 casos con EV > 5 % en 10 temporadas).
 - Córners, tarjetas y NBA no tienen histórico gratuito con cuotas de varias casas, así que no hay backtest: los avisos de esos mercados no están validados.
 
+### Todas las casas (`--casas todas`)
+
+`python3 comparador_cuotas.py --casas todas --regiones eu,uk` avisa cuando **cualquier casa** paga por encima de la cuota justa e indica cuál. En este modo la cuota justa de cada casa se calcula sin esa casa ni las de su grupo (p. ej. sin las dos Betfair Exchange). En los exchanges se descuenta la comisión (Betfair 5 %, Matchbook y Smarkets 2 %) y el EV usa la cuota neta. También admite una lista: `--casas betfair_ex_eu,betfair_sb_uk,williamhill`.
+
+Cobertura real de The Odds API: región `eu` (Pinnacle, Betfair Exchange, Winamax FR/DE, 1xBet, 888sport, William Hill, Unibet, Betclic, Marathonbet, Matchbook, Betsson, Tipico, Codere IT…) y `uk` (Betfair Exchange y Sportsbook, Paddy Power, Sky Bet, Ladbrokes, Coral, Betfred, Betway, BetVictor, Smarkets, Unibet UK…). **Bet365 no está disponible**: la API solo la ofrece en Australia, en planes de pago y para AFL/NRL. Cada región cuesta 1 crédito por mercado.
+
 ## Córners, tarjetas y tiros a puerta (estadisticas.py)
 
 Binomial negativa con ratings de cada equipo (lo que genera y lo que concede, con media exponencial y encogidos hacia la media de la liga). Backtest 2023/24-2026/27 en `resultados/backtest_estadisticas.csv`: mejora poco a la media de la liga, y cuando dice "más del 90 %" acierta en realidad un ~80 %. Con la penalización ×10 no sirve para apostar todavía. Además infravalora a los equipos extremos (p. ej. tiros a puerta del Barça). Los tiros a puerta por jugador necesitan datos por jugador (API-Football con clave, o Understat/FBref).
