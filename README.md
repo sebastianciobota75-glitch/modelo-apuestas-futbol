@@ -114,3 +114,31 @@ Binomial negativa con ratings de cada equipo (lo que genera y lo que concede, co
 - **Garantía Sustituto** (winamax.es/garantia-sustituto): en apuestas de jugador (goleador, tiros, tiros a puerta, tarjeta) cuenta lo que haga el sustituto. Pendiente de datos de jugadores.
 - **En vivo**: `data/en_vivo.json` guarda marcador y máxima ventaja de cada partido con apuesta; se actualiza con avisos programados que leen el marcador de Winamax.
 - Las claves privadas se leen de `~/.config/apuestas/env` (fuera del proyecto).
+
+## v2 (5 dic 2026): ponderación temporal, cambios de plantilla y más mercados
+
+Todo validado fuera de muestra con walk-forward **mensual** (cada mes se reentrena con todo lo anterior, así que los partidos de la temporada en curso ya cuentan).
+
+**Fútbol** (`experimentos_v2.py`, 14.279 partidos 2018/19-2025/26, log loss, menor es mejor):
+
+| Modelo | Todo | Últimas 2 temporadas |
+|---|---|---|
+| Mercado (cuota media) | **0,9712** | 0,9747 |
+| Fútbol + mercado (como antes) | 0,9720 | 0,9733 |
+| Fútbol + mercado + plantilla + peso temporal | 0,9731 | **0,9721** |
+| Solo fútbol (como antes) | 0,9899 | 0,9895 |
+| Solo fútbol + plantilla | 0,9832 | 0,9822 |
+| Solo fútbol + peso temporal (vida media 2 temporadas) | 0,9902 | 0,9893 |
+
+- Dar más peso a esta temporada y a la anterior **no mejora** de forma apreciable (diferencias de 0,0002-0,0005).
+- Las variables de plantilla (recién ascendido, jornada, "corrección del mercado" de esta temporada) **sí mejoran** el modelo de solo fútbol, pero casi toda la mejora viene de copiar lo que ya sabe el mercado.
+- Ninguna versión bate al mercado en el conjunto de 8 temporadas. En las 2 últimas, la versión con plantilla y peso temporal queda ligeramente por delante (0,9721 frente a 0,9747), demasiado poco para fiarse.
+- Torneos internacionales, fichajes con nombre y noticias: no hay histórico gratuito con fechas para validarlos. Las bajas se siguen metiendo a mano o con `bajas.py`, sin validar.
+
+**Calibración de mercados** (`resultados/v2_calibracion_mercados.csv`): con 1X2 + más/menos 2,5 del mercado y Dixon-Coles, las selecciones "X gana por al menos 4 goles de diferencia: No" estimadas en 80-88 % se cumplieron entre un 1 y un 4 % más de lo estimado. El método es algo conservador.
+
+**NBA** (`nba/experimentos_v2_nba.py`, log loss de ganador): mercado 0,5944; mejor modelo propio 0,5956 (con mercado). Con peso temporal y "corrección del mercado" como aproximación a traspasos y lesiones, el modelo sin cuotas mejora de 0,6134 a 0,6082, pero **sigue sin batir al mercado**.
+
+**Más mercados**: `montecarlo.mercados_winamax()` da la probabilidad exacta de ~90 selecciones por partido con los nombres de Winamax (diferencias de 2 a 5 goles para los dos equipos, totales de 0,5 a 6,5, goles por equipo, ambos marcan, doble oportunidad, resultado + total).
+
+**Revisión de un día**: `python revisar_partidos.py data/partidos_sabado_2026-12-05.csv` recalcula cada selección con las cuotas del día y un escenario pesimista (favorito +10 % de goles).

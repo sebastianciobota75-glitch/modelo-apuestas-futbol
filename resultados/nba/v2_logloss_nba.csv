@@ -1,0 +1,12 @@
+modelo,logloss_todo,brier_todo,logloss_ult2_temporadas,brier_ult2_temporadas
+mercado_moneyline,0.5944,0.2044,0.5959,0.2054
+nba,0.6134,0.2127,0.6135,0.2129
+nba_vida1,0.6137,0.2129,0.6132,0.2128
+nba_vida2,0.613,0.2126,0.6127,0.2125
+nba_vida4,0.613,0.2126,0.6128,0.2126
+nba_x3_ult2,0.6133,0.2127,0.6133,0.2128
+nba_plantilla,0.6087,0.2105,0.6099,0.2113
+nba_plantilla_vida2,0.6082,0.2104,0.6089,0.2108
+nba_mercado,0.5956,0.205,0.5969,0.2058
+nba_mercado_vida2,0.5959,0.2051,0.5963,0.2054
+nba_mercado_plantilla_vida2,0.5965,0.2053,0.5966,0.2056

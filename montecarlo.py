@@ -143,3 +143,48 @@ def cuota_justa(p_gana, p_push=0.0, p_media=0.0):
     """Cuota a partir de la cual la apuesta tiene valor esperado positivo."""
     p_pierde = 1 - p_gana - p_push - p_media
     return 1 + (p_pierde + 0.5 * p_media) / p_gana if p_gana > 0 else float("inf")
+
+
+def mercados_winamax(m, local, visit):
+    """Probabilidad exacta de cada selección, con los nombres de los mercados de Winamax.
+    m: matriz de marcadores (filas = goles local, columnas = goles visitante).
+    Abanico ampliado: diferencia de goles de 1 a 5 para los dos equipos, totales de 0,5 a 6,5,
+    goles de cada equipo, ambos marcan, doble oportunidad, combinados resultado + goles."""
+    g = np.arange(m.shape[0])
+    d = g[:, None] - g[None, :]
+    t = g[:, None] + g[None, :]
+    gl = np.repeat(g[:, None], m.shape[1], 1)
+    gv = np.repeat(g[None, :], m.shape[0], 0)
+    P = lambda mask: float(m[mask].sum())
+    out = []
+    def add(mercado, sel, p):
+        out.append((mercado, sel, p))
+    add("Resultado", local, P(d > 0)); add("Resultado", "Empate", P(d == 0)); add("Resultado", visit, P(d < 0))
+    add("Doble oportunidad", f"{local} o empate", P(d >= 0))
+    add("Doble oportunidad", f"{visit} o empate", P(d <= 0))
+    add("Doble oportunidad", f"{local} o {visit}", P(d != 0))
+    for n in (2, 3, 4, 5):
+        for eq, mask in ((local, d >= n), (visit, d <= -n)):
+            p = P(mask)
+            add(f"{eq} gana por al menos {n} goles de diferencia", "Sí", p)
+            add(f"{eq} gana por al menos {n} goles de diferencia", "No", 1 - p)
+    for L in (0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5):
+        p = P(t > L)
+        add("Total de goles", f"Más de {L:.1f}".replace(".", ","), p)
+        add("Total de goles", f"Menos de {L:.1f}".replace(".", ","), 1 - p)
+    for eq, gg in ((local, gl), (visit, gv)):
+        for L in (0.5, 1.5, 2.5, 3.5):
+            p = P(gg > L)
+            add(f"Goles de {eq}", f"Más de {L:.1f}".replace(".", ","), p)
+            add(f"Goles de {eq}", f"Menos de {L:.1f}".replace(".", ","), 1 - p)
+    add("Ambos equipos marcan", "Sí", P((gl > 0) & (gv > 0)))
+    add("Ambos equipos marcan", "No", 1 - P((gl > 0) & (gv > 0)))
+    for L in (1.5, 2.5, 3.5, 4.5):
+        lt = f"{L:.1f}".replace(".", ",")
+        add("Resultado y total de goles", f"{local} o empate y menos de {lt}", P((d >= 0) & (t < L)))
+        add("Resultado y total de goles", f"{local} y más de {lt}", P((d > 0) & (t > L)))
+        add("Resultado y total de goles", f"{visit} o empate y menos de {lt}", P((d <= 0) & (t < L)))
+    for L in (0.5, 1.5):
+        lt = f"{L:.1f}".replace(".", ",")
+        add("Doble oportunidad y total de goles", f"{local} o empate y más de {lt}", P((d >= 0) & (t > L)))
+    return out
