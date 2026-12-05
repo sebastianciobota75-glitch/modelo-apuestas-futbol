@@ -11,6 +11,7 @@ python entrenar_y_backtest.py      # backtest + guarda el modelo (≈1 min)
 python predecir.py                 # probabilidades y apuestas para la próxima jornada
 python comparar_modelos.py         # compara los 12 modelos del sector (≈20 min la 1ª vez)
 python analizar_equipo.py --equipo Barcelona --partidos partidos.csv   # Montecarlo por mercados
+python comparador_cuotas.py       # Winamax contra el consenso de 10 casas (necesita ODDS_API_KEY)
 python subir_huggingface.py        # (opcional) sube modelo y datos a Hugging Face privado
 ```
 
@@ -99,6 +100,44 @@ Tabla completa (también con las mejores cuotas del mercado) en `resultados/resu
 - En la realidad las casas limitan cuentas ganadoras, y las cuotas cambian entre que salen y el partido.
 
 Úsalo como herramienta de análisis, apuesta solo lo que puedas permitirte perder y valídalo primero con apuestas simuladas durante la temporada 2026/27.
+
+## Comparador de cuotas entre casas (comparador_cuotas.py)
+
+Busca selecciones en las que **Winamax paga más que la cuota justa del mercado**. La cuota justa sale de Pinnacle sin margen (método de potencia); si Pinnacle no da ese mercado, de la mediana de las demás casas sin margen (mínimo 3). Cubre fútbol (Resultado, Número total de goles, Doble oportunidad y Ganador sin empate derivados del 1X2), NBA (Ganador, Hándicap y Total de puntos, prórroga incluida) y, con `--corners`, córners totales, córners de cada equipo y tarjetas cuando alguna casa los ofrece.
+
+```bash
+# 1) Clave gratis en https://the-odds-api.com ("Get API Key", 500 créditos/mes) y guardarla:
+echo "ODDS_API_KEY=tu_clave" >> ~/.config/apuestas/env
+# 2) Lanzar (13 créditos: 5 ligas × 2 mercados + NBA × 3 mercados)
+python comparador_cuotas.py
+python comparador_cuotas.py --ligas SP1 --sin-nba           # solo LaLiga: 2 créditos
+python comparador_cuotas.py --ligas SP1 --sin-nba --corners # + córners y tarjetas (~2-3 créditos por partido)
+python comparador_cuotas.py --cache data/comparador/ejemplo_odds_api.json   # ejemplo sin gastar créditos
+```
+
+Casas que pide (10 = 1 crédito por mercado): Pinnacle, Winamax FR, Winamax DE, Betfair Exchange, William Hill, Unibet, Betclic, Marathonbet, 1xBet y 888sport. **The Odds API no tiene Winamax España**: usa Winamax Francia, que casi siempre tiene las mismas cuotas, pero no siempre. Para comparar las cuotas reales de Winamax.es, apúntalas en `data/cuotas_winamax.csv` (o expórtalas con `copy(window.__exportarCSV())` desde `escaner_winamax.js`); tienen prioridad sobre las de Francia.
+
+Salida: `resultados/comparador/comparador_<fecha>.csv`, una fila por selección con la cuota de Winamax, la cuota justa, la probabilidad, el valor esperado, la media y la mejor cuota de las otras casas, y una justificación en el lenguaje de Winamax. Avisos:
+- **POSIBLE ERROR DE CUOTA**: EV ≥ 10 %. Antes de nada, comprobar que la línea y el mercado son los mismos; si es un error real, Winamax puede anular la apuesta.
+- **VALOR**: EV ≥ 2 %. `cumple_80` marca las que además tienen probabilidad justa ≥ 80 % (regla de sebas).
+
+### Backtest (backtest_comparador.py)
+
+Winamax no está en el histórico de football-data, así que se mide con Bet365 (casa minorista parecida) y con la mejor cuota del mercado, contra Pinnacle sin margen, en 18.077 partidos (2016/17 a 2025/26; Resultado, Más/Menos de 2,5 y Hándicap asiático; cuotas de cierre; se descartan EV > 25 %, que casi siempre son datos erróneos). `resultados/comparador/backtest_comparador.csv`:
+
+| Qué se apuesta | Apuestas | Acierto | ROI | IC 95 % |
+|---|---|---|---|---|
+| Bet365 por encima de la justa de Pinnacle (EV > 0) | 1.611 | 38,1 % | −8,3 % | −14,9 / −1,6 |
+| Bet365, EV > 5 % | 169 | 24,7 % | −18,2 % | −43,1 / +6,6 |
+| Mejor cuota del mercado, EV > 2 % | 14.524 | 40,6 % | +1,7 % | −0,8 / +4,2 |
+| Mejor cuota del mercado, EV > 5 % | 4.593 | 35,7 % | +5,3 % | +0,1 / +10,6 |
+| Mejor cuota, EV > 2 % y probabilidad ≥ 80 % | 198 | 81,3 % | −0,3 % | −7,0 / +6,4 |
+
+Lectura honesta:
+- Que **una sola casa** pague por encima de Pinnacle pasa poco (≈2 % de las selecciones) y no ha dado dinero: cuando Bet365 paga más, suele ser porque Pinnacle todavía no se había movido y acierta menos de lo que dice su cuota. Una alerta de Winamax sola es una pista, no una apuesta segura.
+- Lo único con ventaja medible es **apostar siempre a la mejor cuota cuando supera la justa en más de un 5 %**: +5,3 %, justo por encima de cero. Exige cuentas en varias casas, y las casas limitan a quien lo hace.
+- Con la regla del 80 % casi nunca hay valor: los favoritos claros vienen con poco margen de error en todas las casas (32 casos con EV > 5 % en 10 temporadas).
+- Córners, tarjetas y NBA no tienen histórico gratuito con cuotas de varias casas, así que no hay backtest: los avisos de esos mercados no están validados.
 
 ## Córners, tarjetas y tiros a puerta (estadisticas.py)
 
