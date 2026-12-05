@@ -1,0 +1,9 @@
+escenario,metodo,apuestas,banca_final_mediana,banca_final_p10,banca_final_p90,prob_acabar_ganando_%,prob_perder_mitad_%,peor_minimo_mediano
+todas (como ahora: EV negativo),plano,300,85.19,45.13,124.88,24.3,23.26,72.96
+todas (como ahora: EV negativo),kelly,300,109.61,89.34,133.42,56.28,0.0,98.55
+todas (como ahora: EV negativo),martingala,300,44.99,0.15,178.8,27.96,68.86,23.43
+todas (como ahora: EV negativo),dalembert,300,14.1,0.09,176.51,27.06,77.16,6.49
+solo con valor según el modelo (EV > 0),plano,300,109.96,71.52,149.68,53.98,6.4,88.26
+solo con valor según el modelo (EV > 0),kelly,300,116.43,77.82,172.52,61.22,1.24,91.86
+solo con valor según el modelo (EV > 0),martingala,300,111.71,5.88,221.25,52.08,47.64,57.22
+solo con valor según el modelo (EV > 0),dalembert,300,124.67,1.23,218.23,55.52,52.64,48.83
