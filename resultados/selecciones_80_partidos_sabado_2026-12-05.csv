@@ -1,0 +1,65 @@
+Partido,Hora,Mercado,Selección,Prob_%,Prob_pesimista_%,Cuota_justa
+Monza - Como,14:00,Doble oportunidad,Como o empate,88.0,89.8,1.14
+Monza - Como,14:00,Doble oportunidad,Monza o Como,81.1,83.3,1.23
+Monza - Como,14:00,Monza gana por al menos 2 goles de diferencia,No,96.1,96.7,1.04
+Monza - Como,14:00,Monza gana por al menos 3 goles de diferencia,No,99.1,99.2,1.01
+Monza - Como,14:00,Monza gana por al menos 4 goles de diferencia,No,99.8,99.8,1.0
+Monza - Como,14:00,Como gana por al menos 4 goles de diferencia,No,87.6,84.1,1.14
+Monza - Como,14:00,Monza gana por al menos 5 goles de diferencia,No,100.0,100.0,1.0
+Monza - Como,14:00,Como gana por al menos 5 goles de diferencia,No,95.0,93.1,1.05
+Monza - Como,14:00,Total de goles,"Más de 0,5",95.4,96.3,1.05
+Monza - Como,14:00,Total de goles,"Más de 1,5",84.0,86.7,1.19
+Monza - Como,14:00,Total de goles,"Menos de 5,5",89.1,86.2,1.12
+Monza - Como,14:00,Total de goles,"Menos de 6,5",95.3,93.7,1.05
+Monza - Como,14:00,Goles de Monza,"Menos de 2,5",93.9,93.9,1.07
+Monza - Como,14:00,Goles de Monza,"Menos de 3,5",98.7,98.7,1.01
+Monza - Como,14:00,Goles de Como,"Más de 0,5",90.4,92.4,1.11
+Leverkusen - M'gladbach,14:30,Doble oportunidad,Leverkusen o empate,89.5,91.4,1.12
+Leverkusen - M'gladbach,14:30,Doble oportunidad,Leverkusen o M'gladbach,84.7,86.8,1.18
+Leverkusen - M'gladbach,14:30,M'gladbach gana por al menos 2 goles de diferencia,No,96.3,97.0,1.04
+Leverkusen - M'gladbach,14:30,M'gladbach gana por al menos 3 goles de diferencia,No,99.0,99.2,1.01
+Leverkusen - M'gladbach,14:30,Leverkusen gana por al menos 4 goles de diferencia,No,81.1,76.4,1.23
+Leverkusen - M'gladbach,14:30,M'gladbach gana por al menos 4 goles de diferencia,No,99.8,99.8,1.0
+Leverkusen - M'gladbach,14:30,Leverkusen gana por al menos 5 goles de diferencia,No,91.1,88.0,1.1
+Leverkusen - M'gladbach,14:30,M'gladbach gana por al menos 5 goles de diferencia,No,100.0,100.0,1.0
+Leverkusen - M'gladbach,14:30,Total de goles,"Más de 0,5",97.5,98.1,1.03
+Leverkusen - M'gladbach,14:30,Total de goles,"Más de 1,5",90.7,92.6,1.1
+Leverkusen - M'gladbach,14:30,Total de goles,"Menos de 6,5",89.8,86.7,1.11
+Leverkusen - M'gladbach,14:30,Goles de Leverkusen,"Más de 0,5",94.3,95.7,1.06
+Leverkusen - M'gladbach,14:30,Goles de M'gladbach,"Menos de 2,5",91.0,91.0,1.1
+Leverkusen - M'gladbach,14:30,Goles de M'gladbach,"Menos de 3,5",97.8,97.8,1.02
+Leverkusen - M'gladbach,14:30,Doble oportunidad y total de goles,"Leverkusen o empate y más de 0,5",87.1,89.5,1.15
+Leverkusen - M'gladbach,14:30,Doble oportunidad y total de goles,"Leverkusen o empate y más de 1,5",81.8,85.2,1.22
+Lens - Le Havre,19:45,Doble oportunidad,Lens o empate,89.7,91.4,1.11
+Lens - Le Havre,19:45,Doble oportunidad,Lens o Le Havre,82.8,85.0,1.21
+Lens - Le Havre,19:45,Le Havre gana por al menos 2 goles de diferencia,No,96.7,97.3,1.03
+Lens - Le Havre,19:45,Le Havre gana por al menos 3 goles de diferencia,No,99.2,99.4,1.01
+Lens - Le Havre,19:45,Lens gana por al menos 4 goles de diferencia,No,84.9,80.9,1.18
+Lens - Le Havre,19:45,Le Havre gana por al menos 4 goles de diferencia,No,99.9,99.9,1.0
+Lens - Le Havre,19:45,Lens gana por al menos 5 goles de diferencia,No,93.5,91.2,1.07
+Lens - Le Havre,19:45,Le Havre gana por al menos 5 goles de diferencia,No,100.0,100.0,1.0
+Lens - Le Havre,19:45,Total de goles,"Más de 0,5",96.0,96.9,1.04
+Lens - Le Havre,19:45,Total de goles,"Más de 1,5",85.7,88.3,1.17
+Lens - Le Havre,19:45,Total de goles,"Menos de 5,5",87.3,83.9,1.15
+Lens - Le Havre,19:45,Total de goles,"Menos de 6,5",94.3,92.4,1.06
+Lens - Le Havre,19:45,Goles de Lens,"Más de 0,5",91.9,93.7,1.09
+Lens - Le Havre,19:45,Goles de Le Havre,"Menos de 2,5",94.2,94.2,1.06
+Lens - Le Havre,19:45,Goles de Le Havre,"Menos de 3,5",98.8,98.8,1.01
+Lens - Le Havre,19:45,Doble oportunidad y total de goles,"Lens o empate y más de 0,5",85.8,88.3,1.17
+Monaco - Angers,19:45,Doble oportunidad,Monaco o empate,92.5,93.8,1.08
+Monaco - Angers,19:45,Doble oportunidad,Monaco o Angers,84.6,86.8,1.18
+Monaco - Angers,19:45,Angers gana por al menos 2 goles de diferencia,No,97.9,98.3,1.02
+Monaco - Angers,19:45,Angers gana por al menos 3 goles de diferencia,No,99.6,99.7,1.0
+Monaco - Angers,19:45,Monaco gana por al menos 4 goles de diferencia,No,82.3,77.8,1.22
+Monaco - Angers,19:45,Angers gana por al menos 4 goles de diferencia,No,99.9,99.9,1.0
+Monaco - Angers,19:45,Monaco gana por al menos 5 goles de diferencia,No,92.1,89.4,1.09
+Monaco - Angers,19:45,Angers gana por al menos 5 goles de diferencia,No,100.0,100.0,1.0
+Monaco - Angers,19:45,Total de goles,"Más de 0,5",95.8,96.7,1.04
+Monaco - Angers,19:45,Total de goles,"Más de 1,5",84.9,87.6,1.18
+Monaco - Angers,19:45,Total de goles,"Menos de 5,5",88.1,84.8,1.13
+Monaco - Angers,19:45,Total de goles,"Menos de 6,5",94.8,92.9,1.05
+Monaco - Angers,19:45,Goles de Monaco,"Más de 0,5",92.5,94.2,1.08
+Monaco - Angers,19:45,Goles de Angers,"Menos de 1,5",83.7,83.7,1.19
+Monaco - Angers,19:45,Goles de Angers,"Menos de 2,5",96.3,96.3,1.04
+Monaco - Angers,19:45,Goles de Angers,"Menos de 3,5",99.4,99.4,1.01
+Monaco - Angers,19:45,Doble oportunidad y total de goles,"Monaco o empate y más de 0,5",88.3,90.6,1.13
