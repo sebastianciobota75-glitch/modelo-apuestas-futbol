@@ -132,4 +132,21 @@ Mercados: total de tarjetas, total de córners, tarjetas y córners de cada equi
 
 **Lo que no se puede probar todavía:** football-data no trae cuotas de tarjetas ni de córners, así que no hay ROI contra la línea real. `cuota_minima` dice a qué cuota habría sido rentable cada tramo (≈ 1,20–1,23 para 80–85 %, ≈ 1,13–1,18 para 85–90 %). Si la casa cobra un margen del 6–8 % en estos mercados (estimación, sin verificar), una selección justa del 82 % se pagaría a ≈ 1,13–1,15, por debajo de esa cuota mínima. **Solo hay valor si la cuota de Winamax supera la `Cuota_mínima`**; hay que anotar las cuotas reales durante unas semanas antes de fiarse.
 
+**Líneas de córners de Winamax.** Winamax casi siempre ofrece solo córners totales "Más/Menos de 7,5" y córners por equipo "Más de 2,5". En esos mercados `predecir` da siempre esa línea, con su probabilidad, su cuota mínima y si cumple el 80 % (`Cumple_80`). En el backtest (`lineas_winamax_corners.csv`):
+- "Más de 7,5 córners" entra en el 72 % de los partidos. Solo en ~12 % de ellos el modelo da ≥ 80 %, y ahí acierta un 80,6 % (cuota mínima 1,24). Cuando dice 85–90 % se pasa: acierta un 82,6 %, por eso se usa el acierto histórico de cada línea y no la probabilidad bruta.
+- "Menos de 7,5 córners" no llega nunca al 80 %: en ningún partido del backtest pasó del 60 %.
+- "Más de 2,5 córners" de un equipo es lo que más pasa el filtro: local con 85–90 % acierta un 87 % (cuota mínima 1,15); visitante, un 86,5 % (1,16).
+
+**Revisión (dic. 2026) y cambios:**
+1. *Dispersión por liga.* Con una sola dispersión para las 5 ligas, LaLiga y la Bundesliga salían sobreconfiadas en tarjetas (LaLiga: decía 86,2 % y acertaba 84,8 %). Ahora cada liga tiene la suya.
+2. *Media de la liga más rápida.* El sesgo por temporada llegaba a ±0,3 tarjetas (cambios de criterio arbitral, temporada sin público). La media de la liga ahora se adapta en ≈ 5 jornadas; el valor se eligió con 2018/19–2020/21, antes del periodo de test.
+3. *Tiros de cada equipo como variable.* No mejora los córners; se deja porque no empeora.
+4. *Cuota mínima segura.* `Cuota_mínima_segura` usa el límite inferior (95 %) del acierto histórico del tramo: es la cuota que hay que exigir para no apostar a ciegas.
+Resultado: el log loss de tarjetas mejora (0,5509 → 0,5497; la media de la liga da 0,5724); el de córners queda igual.
+
+**Ojo al apostar:**
+- Una selección ≥ 80 % no es una buena apuesta si la cuota es menor que `Cuota_mínima`. El filtro del 80 % elige partidos seguros, no apuestas con valor.
+- En una combinada, "Más de 7,5 córners" y "Más de 2,5 córners" del mismo partido están muy correlacionadas: la probabilidad conjunta no es el producto.
+- football-data cuenta amarillas y rojas por separado. Si Winamax no cuenta la segunda amarilla como amarilla más roja, el modelo sobrestima ≈ 0,05 tarjetas por partido. Hay que confirmarlo en el reglamento de Winamax.
+
 Aviso: football-data solo trae la temporada 2026/27 de LaLiga; en las otras ligas las medias de equipo son de 2025/26 y la justificación lo marca.

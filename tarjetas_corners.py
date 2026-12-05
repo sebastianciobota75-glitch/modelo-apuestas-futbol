@@ -38,7 +38,7 @@ from sklearn.linear_model import PoissonRegressor
 from features import RAIZ, leer_csv, parsear_fecha, unificar_nombres
 
 ALFA_EQ = 0.06        # peso de cada partido nuevo en la media de un equipo
-ALFA_LIGA = 0.004     # peso en la media de la liga
+ALFA_LIGA = 0.02      # peso en la media de la liga (≈ 5 jornadas; ajustado en 2018/19-2020/21, antes del test)
 M_ARBITRO = 12        # partidos "virtuales" de árbitro medio para encoger (1 = media de liga)
 M_ARB_EQ = 6          # ídem para el historial del árbitro con un equipo
 M_H2H = 4             # ídem para los enfrentamientos directos
@@ -140,7 +140,7 @@ def cargar():
         x = pd.DataFrame({"Div": liga, "Season": temp, "Date": d["Date"], "HomeTeam": d["HomeTeam"],
                           "AwayTeam": d["AwayTeam"]})
         x["Referee"] = d["Referee"] if "Referee" in d.columns else np.nan
-        for c in ["HF", "AF", "HC", "AC", "HY", "AY", "HR", "AR"]:
+        for c in ["HS", "AS", "HF", "AF", "HC", "AC", "HY", "AY", "HR", "AR"]:
             x[c] = pd.to_numeric(d[c], errors="coerce") if c in d.columns else np.nan
         for k, cols in _CUOTAS.items():
             x["c" + k] = _primera(d, cols)
@@ -175,7 +175,7 @@ def _norm_arbitro(r):
 # --------------------------------------------------------------------------------------
 # Variables previas al partido
 # --------------------------------------------------------------------------------------
-EQ_STATS = {"cards": ("TH", "TA"), "corners": ("HC", "AC"), "fouls": ("HF", "AF")}
+EQ_STATS = {"cards": ("TH", "TA"), "corners": ("HC", "AC"), "fouls": ("HF", "AF"), "shots": ("HS", "AS")}
 
 
 class Estado:
@@ -185,7 +185,7 @@ class Estado:
         self.eq, self.liga, self.arb, self.arb_eq, self.h2h, self.n_eq = {}, {}, {}, {}, {}, {}
 
     def liga_media(self, div, st):
-        return self.liga.get((div, st), {"cards": (2.2, 2.0), "corners": (5.4, 4.5), "fouls": (12, 12.5)}[st])
+        return self.liga.get((div, st), {"cards": (2.2, 2.0), "corners": (5.4, 4.5), "fouls": (12, 12.5), "shots": (13.5, 11)}[st])
 
     def team(self, div, eq, st):
         lm = self.liga_media(div, st)
@@ -291,7 +291,7 @@ def matriz(X, objetivo, con_arbitro=True, con_rivalidad=True):
     M = pd.DataFrame(index=X.index)
     lado = objetivo.split("_")[-1] if objetivo.count("_") else "total"
     M["off"] = np.log(X[f"lg_{st}"] / (2 if lado != "total" else 1))
-    for s in ("cards", "corners", "fouls"):
+    for s in ("cards", "corners", "fouls", "shots"):
         for k in ("hf", "hc", "af", "ac"):
             M[f"{s}_{k}"] = X[f"{s}_{k}"]
     M["nuevo"] = X["nuevo_h"] + X["nuevo_a"]
@@ -317,6 +317,10 @@ OBJETIVOS = {
     "tarjetas_local": lambda d: d["TH"], "tarjetas_visitante": lambda d: d["TA"],
     "corners_local": lambda d: d["HC"], "corners_visitante": lambda d: d["AC"],
 }
+# Líneas que Winamax suele ofrecer en córners (según sebas): total "Más/Menos de 7,5" y por
+# equipo "Más de 2,5". En esos mercados se informa siempre de la línea, cumpla o no el 80 %.
+LINEAS_WINAMAX = {"corners": ([7.5], ("mas", "menos")), "corners_local": ([2.5], ("mas",)),
+                  "corners_visitante": ([2.5], ("mas",))}
 LINEAS = {"tarjetas": [2.5, 3.5, 4.5, 5.5, 6.5], "corners": [6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5],
           "tarjetas_local": [0.5, 1.5, 2.5, 3.5], "tarjetas_visitante": [0.5, 1.5, 2.5, 3.5],
           "corners_local": [2.5, 3.5, 4.5, 5.5, 6.5], "corners_visitante": [1.5, 2.5, 3.5, 4.5, 5.5]}
@@ -337,9 +341,20 @@ class Modelo:
         self.glm = PoissonRegressor(alpha=1e-4, max_iter=1000)
         self.glm.fit(Z, y / np.exp(off), sample_weight=np.exp(off))
         mu = self.predict(X, div)
-        exceso = ((y - mu) ** 2 - mu).mean()
+        # dispersión de la binomial negativa por liga (en LaLiga y la Bundesliga las
+        # tarjetas varían más que en la Serie A: con una k común salían sobreconfiadas)
+        self.k_liga = {}
+        for d in pd.unique(div):
+            m = (div == d).to_numpy()
+            yy, mm = np.asarray(y)[m], mu[m]
+            exceso = ((yy - mm) ** 2 - mm).mean()
+            self.k_liga[d] = float(np.clip((mm ** 2).mean() / exceso, 2, 1000)) if exceso > 0 else 1000.0
+        exceso = ((np.asarray(y) - mu) ** 2 - mu).mean()
         self.k = float(np.clip((mu ** 2).mean() / exceso, 2, 1000)) if exceso > 0 else 1000.0
         return self
+
+    def k_de(self, div):
+        return np.array([self.k_liga.get(d, self.k) for d in div], float)
 
     def predict(self, X, div):
         M = matriz(X, self.objetivo, **self.kw)
@@ -361,6 +376,12 @@ def prob_mas_de(mu, k, linea):
 # --------------------------------------------------------------------------------------
 # Backtest
 # --------------------------------------------------------------------------------------
+def _wilson_inf(p, n, z=1.96):
+    """Límite inferior del intervalo de Wilson para una proporción observada p en n casos."""
+    c = p + z * z / (2 * n)
+    return (c - z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n)
+
+
 def _logloss(p, o):
     p = np.clip(p, 1e-4, 1 - 1e-4)
     return float(-(o * np.log(p) + (1 - o) * np.log(1 - p)).mean())
@@ -388,7 +409,7 @@ def backtest(desde=DESDE):
             for nom, kw in variantes.items():
                 m = Modelo(obj, **kw).fit(X[tr], y_all[tr], df.loc[tr, "Div"])
                 out[f"mu_{nom}"] = m.predict(X[te], df.loc[te, "Div"])
-                out[f"k_{nom}"] = m.k
+                out[f"k_{nom}"] = m.k_de(df.loc[te, "Div"])
             # referencia: media de la liga en la temporada anterior
             lm = y_all[tr].groupby(df.loc[tr, "Div"]).apply(lambda s: s.iloc[-380:].mean())
             out["mu_media_liga"] = df.loc[te, "Div"].map(lm).to_numpy()
@@ -428,6 +449,7 @@ def calibracion(P):
                         filas.append({"objetivo": obj, "linea": linea, "lado": lado, "tramo": f"{int(lo*100)}-{min(100,int(hi*100))}",
                                       "n": int(s.sum()), "prob_media": pl[s].mean(), "acierto": ol[s].mean()})
     C = pd.DataFrame(filas)
+    calibracion.por_linea = C
     # por tramo agregando líneas (más estable)
     g = C.assign(ap=C["acierto"] * C["n"], pp=C["prob_media"] * C["n"]).groupby(["objetivo", "lado", "tramo"])
     A = g.agg(n=("n", "sum"), ap=("ap", "sum"), pp=("pp", "sum")).reset_index()
@@ -435,6 +457,29 @@ def calibracion(P):
     A["acierto_real"] = (100 * A["ap"] / A["n"]).round(1)
     A["cuota_minima"] = (100 / A["acierto_real"]).round(2)
     return A.drop(columns=["ap", "pp"])
+
+
+def lineas_winamax(P):
+    """Backtest de las líneas de córners de Winamax por tramo de probabilidad del modelo."""
+    filas = []
+    for obj, (lineas, lados) in LINEAS_WINAMAX.items():
+        Po = P[P["objetivo"] == obj]
+        for linea in lineas:
+            p = prob_mas_de(Po["mu_completo"], Po["k_completo"].to_numpy(), linea)
+            o = (Po["y"] > linea).to_numpy(float)
+            for lado in lados:
+                pl, ol = (p, o) if lado == "mas" else (1 - p, 1 - o)
+                for lo, hi in ((0, .5), (.5, .6), (.6, .7), (.7, .8), (.8, .85), (.85, .9), (.9, 1.01)):
+                    m = (pl >= lo) & (pl < hi)
+                    if m.sum():
+                        filas.append({"mercado": obj, "seleccion": _texto_linea(lado, linea, "córners"),
+                                      "tramo_modelo": f"{int(lo*100)}-{min(100, int(hi*100))}", "partidos": int(m.sum()),
+                                      "prob_media": round(100 * pl[m].mean(), 1), "acierto_real": round(100 * ol[m].mean(), 1),
+                                      "cuota_minima": round(1 / ol[m].mean(), 2) if ol[m].mean() > 0 else np.nan})
+                filas.append({"mercado": obj, "seleccion": _texto_linea(lado, linea, "córners"), "tramo_modelo": "todos",
+                              "partidos": len(pl), "prob_media": round(100 * pl.mean(), 1),
+                              "acierto_real": round(100 * ol.mean(), 1), "cuota_minima": round(1 / ol.mean(), 2)})
+    return pd.DataFrame(filas)
 
 
 def efecto_arbitro(P):
@@ -555,34 +600,47 @@ def predecir(ruta, umbral=UMBRAL, calib=None):
     if calib is None:
         rc = os.path.join(RAIZ, "resultados", "tarjetas_corners", "calibracion.csv")
         calib = pd.read_csv(rc) if os.path.exists(rc) else None
+    rl = os.path.join(RAIZ, "resultados", "tarjetas_corners", "calibracion_lineas.csv")
+    calib_l = pd.read_csv(rl) if os.path.exists(rl) else None
     filas = []
     for i, r in enumerate(nuevos.itertuples(index=False)):
         v = Xn.iloc[i]
         for obj, m in modelos.items():
             mu = float(m.predict(Xn.iloc[[i]], pd.Series([r.Div], index=[Xn.index[i]]))[0])
             mercado, que = _mercado(obj, r.HomeTeam, r.AwayTeam)
-            for linea in LINEAS[obj]:
-                p = float(prob_mas_de(mu, m.k, linea))
+            fija = obj in LINEAS_WINAMAX
+            lineas, lados = LINEAS_WINAMAX.get(obj, (LINEAS[obj], ("mas", "menos")))
+            for linea in lineas:
+                p = float(prob_mas_de(mu, m.k_liga.get(r.Div, m.k), linea))
                 for lado, pl in (("mas", p), ("menos", 1 - p)):
-                    if pl < umbral:
+                    if lado not in lados or (pl < umbral and not fija):
                         continue
-                    real = np.nan
-                    if calib is not None:
-                        tramo = next((t for t, lo, hi in (("80-85", .8, .85), ("85-90", .85, .9), ("90-95", .9, .95), ("95-100", .95, 1.01)) if lo <= pl < hi), None)
+                    real, n_tramo = np.nan, 0
+                    tramo = next((t for t, lo, hi in (("80-85", .8, .85), ("85-90", .85, .9), ("90-95", .9, .95), ("95-100", .95, 1.01)) if lo <= pl < hi), None)
+                    # primero la calibración de esa línea exacta; si hay pocos casos, la del mercado
+                    if calib_l is not None and tramo:
+                        c = calib_l[(calib_l["objetivo"] == obj) & (calib_l["linea"] == linea) & (calib_l["lado"] == lado) & (calib_l["tramo"] == tramo)]
+                        if len(c) and c["n"].iloc[0] >= 100:
+                            real, n_tramo = float(c["acierto"].iloc[0]) / 100, int(c["n"].iloc[0])
+                    if calib is not None and tramo and not np.isfinite(real):
                         c = calib[(calib["objetivo"] == obj) & (calib["lado"] == lado) & (calib["tramo"] == tramo)]
                         if len(c) and c["n"].iloc[0] >= 30:
-                            real = float(c["acierto_real"].iloc[0]) / 100
+                            real, n_tramo = float(c["acierto_real"].iloc[0]) / 100, int(c["n"].iloc[0])
                     filas.append({"Liga": LIGAS.get(r.Div, r.Div), "Partido": f"{r.HomeTeam} - {r.AwayTeam}",
                                   "Mercado": mercado, "Selección": _texto_linea(lado, linea, que),
                                   "Prob_modelo_%": round(100 * pl, 1),
                                   "Acierto_histórico_tramo_%": round(100 * real, 1) if np.isfinite(real) else np.nan,
                                   "Cuota_mínima": round(1 / (real if np.isfinite(real) else pl), 2),
+                                  # cuota con margen de seguridad: límite inferior (95 %) del acierto
+                                  # histórico, que es lo que pide un tipster antes de entrar
+                                  "Cuota_mínima_segura": round(1 / _wilson_inf(real, n_tramo), 2) if n_tramo else np.nan,
+                                  "Cumple_80": "sí" if (real if np.isfinite(real) else pl) >= umbral else "no",
                                   "Justificación": justificar(df, est, r, v, obj, mu, lado, linea, pl)})
     S = pd.DataFrame(filas)
     if len(S):
         # se queda con la línea más exigente que siga por encima del umbral (la de mejor cuota)
         S["_p"] = S["Acierto_histórico_tramo_%"].fillna(S["Prob_modelo_%"])
-        S = S[S["_p"] >= 100 * umbral]
+        S = S[(S["_p"] >= 100 * umbral) | S["Mercado"].str.startswith(("Número total de córners", "Córners de"))]
         S = S.sort_values("_p").groupby(["Partido", "Mercado", S["Selección"].str.split().str[0]]).head(1)
         S = S.drop(columns="_p").sort_values(["Partido", "Mercado"]).reset_index(drop=True)
     return S
@@ -602,6 +660,10 @@ def main():
     C = calibracion(P)
     R.to_csv(os.path.join(out, "backtest.csv"), index=False)
     C.to_csv(os.path.join(out, "calibracion.csv"), index=False)
+    L = calibracion.por_linea.copy()
+    L["prob_media"], L["acierto"] = (100 * L["prob_media"]).round(1), (100 * L["acierto"]).round(1)
+    L.to_csv(os.path.join(out, "calibracion_lineas.csv"), index=False)
+    lineas_winamax(P).to_csv(os.path.join(out, "lineas_winamax_corners.csv"), index=False)
     efecto_arbitro(P).to_csv(os.path.join(out, "efecto_arbitro_premier.csv"), index=False)
     efecto_derbi(P).to_csv(os.path.join(out, "efecto_derbis.csv"), index=False)
     df = cargar()
