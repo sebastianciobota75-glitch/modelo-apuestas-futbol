@@ -30,7 +30,7 @@ from sklearn.metrics import brier_score_loss, log_loss
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from features_nba import FEATURES_MERCADO, FEATURES_NBA, RAIZ, cargar_historico, crear_features
+from features_nba import CorreccionLinea, FEATURES_LINEA, FEATURES_MERCADO, FEATURES_NBA, RAIZ, cargar_historico, crear_features
 
 SALIDA = os.path.join(RAIZ, "resultados", "nba")
 PRIMERA_TEMPORADA_TEST = "1011"   # 07/08 calienta el Elo; 08/09-09/10 solo entrenan
@@ -48,13 +48,27 @@ MODELOS = {
         SimpleImputer(), StandardScaler(), LogisticRegression(C=0.05, max_iter=2000))),
 }
 REGRESIONES = {  # (features, objetivo, columna de la línea)
-    "margen": (FEATURES_NBA + ["Spread"], "margen", "Spread"),
-    "total": (FEATURES_NBA + ["OU"], "total", "OU"),
+    "margen": (FEATURES_LINEA, "margen", "Spread"),
+    "total": (FEATURES_LINEA, "total", "OU"),
 }
 
 
 def _reg():
-    return make_pipeline(SimpleImputer(), StandardScaler(), Ridge(alpha=10.0))
+    # Muy regularizado: el mercado ya es casi insesgado y solo buscamos pequeñas correcciones
+    return make_pipeline(SimpleImputer(), StandardScaler(), Ridge(alpha=1000.0))
+
+
+def ajustar_linea(nombre, datos):
+    """Se aprende la DIFERENCIA con la línea del mercado (real - línea), no el total en bruto:
+    así el modelo parte de la línea y solo la corrige."""
+    feats, obj, linea = REGRESIONES[nombre]
+    d = datos[datos[obj].notna() & datos[linea].notna()]
+    return CorreccionLinea(_reg).fit(d[feats], d[obj] - d[linea])
+
+
+def predecir_linea(modelo, nombre, datos):
+    feats, _, linea = REGRESIONES[nombre]
+    return datos[linea] + modelo.predict(datos[feats])
 
 
 def walk_forward(df):
@@ -64,9 +78,8 @@ def walk_forward(df):
         train, test = jugados[jugados["Season"] < t], jugados[jugados["Season"] == t].copy()
         for nombre, (feats, fabrica) in MODELOS.items():
             test[nombre] = fabrica().fit(train[feats], train["y"].astype(int)).predict_proba(test[feats])[:, 1]
-        for nombre, (feats, obj, _) in REGRESIONES.items():
-            tr = train[train[obj].notna()]
-            test[f"pred_{nombre}"] = _reg().fit(tr[feats], tr[obj]).predict(test[feats])
+        for nombre in REGRESIONES:
+            test[f"pred_{nombre}"] = predecir_linea(ajustar_linea(nombre, train), nombre, test)
         preds.append(test)
     return pd.concat(preds)
 
@@ -233,6 +246,10 @@ def main():
             if len(sel):
                 lineas.append(_fila(sel, rng, mercado="hándicap" if nombre == "margen" else "total puntos",
                                     diferencia_min_puntos=u))
+    d = apuestas_linea(preds, "total")
+    sesgo = d.groupby("Season").agg(prediccion_menos_linea=("dif", "mean"), pide_mas=("dif", lambda x: (x > 0).mean()))
+    print("\n   Sesgo del modelo de totales por temporada (debe rondar 0 y 50 %):")
+    print("  ", sesgo.round(2).T.to_string().replace("\n", "\n   "))
     lineas = pd.DataFrame(lineas)
     lineas.to_csv(os.path.join(SALIDA, "lineas_nba.csv"), index=False)
     with pd.option_context("display.width", 220, "display.max_columns", 20):
@@ -267,9 +284,8 @@ def main():
     jugados = df[df["y"].notna() & df["mkt_h"].notna() & (df["Season"] != df["Season"].min())]
     for m, (feats, fabrica) in MODELOS.items():
         final[m] = (feats, fabrica().fit(jugados[feats], jugados["y"].astype(int)))
-    for nombre, (feats, obj, _) in REGRESIONES.items():
-        tr = jugados[jugados[obj].notna()]
-        final[f"pred_{nombre}"] = (feats, _reg().fit(tr[feats], tr[obj]))
+    for nombre in REGRESIONES:
+        final[f"pred_{nombre}"] = (REGRESIONES[nombre][0], ajustar_linea(nombre, jugados))
     # Desviación de los errores fuera de muestra: sirve para pasar de "margen esperado"
     # a probabilidad de cubrir un hándicap o una línea de puntos (distribución normal).
     final["desviacion"] = {n: float((preds[f"pred_{n}"] - preds[o]).std()) for n, (_, o, _) in REGRESIONES.items()}

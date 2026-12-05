@@ -180,12 +180,22 @@ def main():
     todo = pd.concat([hist.assign(_nuevo=False), prox], ignore_index=True)
     todo = todo.sort_values(["Date", "HomeTeam"], kind="stable").reset_index(drop=True)
     df = crear_features(todo)
-    df = df[df["_nuevo"] == True]
+    df = df[df["_nuevo"] == True].copy()
+    # Si faltan los últimos días de resultados, el descanso sale falso (parece que nadie ha jugado
+    # en una semana y el modelo sube los puntos esperados). En ese caso se deja como desconocido.
+    hueco = (df["Date"] - ultimo).dt.days > 2
+    if hueco.any():
+        cansancio = ["descanso_h", "descanso_a", "b2b_h", "b2b_a", "ult7_h", "ult7_a", "dif_descanso"]
+        df.loc[hueco, cansancio] = np.nan
+        print(f"Nota: faltan resultados desde el {ultimo.date()}; descanso y back-to-back se tratan como desconocidos.\n")
 
     modelos = joblib.load(os.path.join(RAIZ, "resultados", "nba", "modelo_nba.joblib"))
     feats, m = modelos[a.modelo]
     p_local = m.predict_proba(df[feats])[:, 1]
-    mu = {n: modelos[f"pred_{n}"][1].predict(df[modelos[f"pred_{n}"][0]]) for n in ("margen", "total")}
+    # Los modelos de hándicap y total predicen cuánto se desvía el resultado de la línea del mercado
+    lineas = {"margen": "Spread", "total": "OU"}
+    mu = {n: (df[lineas[n]] + modelos[f"pred_{n}"][1].predict(df[modelos[f"pred_{n}"][0]])).to_numpy()
+          for n in lineas}
     sd = modelos["desviacion"]
 
     filas = []
@@ -197,6 +207,10 @@ def main():
                           "Probabilidad_%": round(100 * prob, 1), "Cuota_justa": round(1 / prob, 2),
                           "Cuota": cuota, "Ventaja_%": round(100 * ev, 1) if pd.notna(ev) else np.nan})
     out = pd.DataFrame(filas)
+    tot = out[out["Mercado"].str.startswith("Total") & out["Selección"].str.startswith("Más")]
+    if len(tot) >= 5 and not 0.2 <= (tot["Probabilidad_%"] > 50).mean() <= 0.8:
+        print(f"AVISO: el modelo ve 'Más de' en {(tot['Probabilidad_%'] > 50).mean():.0%} de los partidos. "
+              "Revisa que el histórico esté al día; un sesgo así suele ser falta de datos, no ventaja.\n")
     ruta = os.path.join(RAIZ, "resultados", "nba", "proximos_partidos_nba.csv")
     out.to_csv(ruta, index=False)
 

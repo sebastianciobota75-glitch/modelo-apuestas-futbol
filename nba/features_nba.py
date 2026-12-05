@@ -42,6 +42,17 @@ FEATURES_NBA = [
     "dif_margen", "dif_ewm", "dif_descanso",
 ]
 FEATURES_MERCADO = FEATURES_NBA + ["mkt_logit", "Spread", "OU"]
+# Para hándicap y total: los puntos van RELATIVOS a la media reciente de la liga.
+# La anotación de la NBA ha subido de ~200 a ~230 puntos por partido desde 2010;
+# con puntos absolutos el modelo confundía "época con más puntos" con "partido de más puntos".
+FEATURES_LINEA = [
+    "elo_diff", "forma_margen_h", "forma_margen_a", "ewm_margen_h", "ewm_margen_a",
+    "temp_margen_h", "temp_margen_a", "dif_margen", "dif_ewm",
+    "descanso_h", "descanso_a", "b2b_h", "b2b_a", "ult7_h", "ult7_a", "dif_descanso",
+    "forma_pf_rel_h", "forma_pf_rel_a", "forma_pc_rel_h", "forma_pc_rel_a", "forma_total_rel",
+    "ou_rel", "dias_sin_datos",
+]
+LIGA_VENTANA = 300  # anotaciones de equipo (≈150 partidos) para la media de la liga
 
 
 def cargar_historico(ruta=DATOS):
@@ -69,6 +80,8 @@ def crear_features(df):
     ewm = {}
     temp = defaultdict(lambda: [0, 0.0, 0])                 # partidos, suma margen, victorias
     fechas = defaultdict(list)
+    liga = deque(maxlen=LIGA_VENTANA)                       # puntos por equipo y partido
+    ultima_fecha_liga = None
 
     filas = []
     for fecha, grupo in df.groupby("Date", sort=True):
@@ -82,6 +95,8 @@ def crear_features(df):
                     temporada_equipo[t] = s
                     temp[t] = [0, 0.0, 0]
             f = {"_i": i}
+            f["liga_pf"] = np.mean(liga) if liga else np.nan
+            f["dias_sin_datos"] = min((fecha - ultima_fecha_liga).days, 120) if ultima_fecha_liga is not None else 0
             dif = elo[h] + ELO_LOCAL - elo[a]
             f["elo_diff"], f["elo_prob"] = dif, 1 / (1 + 10 ** (-dif / 400))
             for t, suf in ((h, "h"), (a, "a")):
@@ -119,15 +134,44 @@ def crear_features(df):
                 temp[t][1] += pf - pc
                 temp[t][2] += int(pf > pc)
                 fechas[t].append(fecha)
+                liga.append(pf)
+            ultima_fecha_liga = fecha
 
     feats = pd.DataFrame(filas).set_index("_i")
     df = df.join(feats)
     df["dif_margen"] = df["temp_margen_h"] - df["temp_margen_a"]
     df["dif_ewm"] = df["ewm_margen_h"] - df["ewm_margen_a"]
     df["dif_descanso"] = df["descanso_h"] - df["descanso_a"]
+    for suf in ("h", "a"):
+        df[f"forma_pf_rel_{suf}"] = df[f"forma_pf_{suf}"] - df["liga_pf"]
+        df[f"forma_pc_rel_{suf}"] = df[f"forma_pc_{suf}"] - df["liga_pf"]
+    df["forma_total_rel"] = df[["forma_pf_rel_h", "forma_pf_rel_a", "forma_pc_rel_h", "forma_pc_rel_a"]].sum(axis=1) / 2
+    df["ou_rel"] = df["OU"] - 2 * df["liga_pf"]
     df["mkt_h"] = prob_mercado(df)
     df["mkt_logit"] = np.log(df["mkt_h"] / (1 - df["mkt_h"]))
     df["margen"] = df["HomePts"] - df["AwayPts"]
     df["total"] = df["HomePts"] + df["AwayPts"]
     df["y"] = np.where(df["margen"].notna(), (df["margen"] > 0).astype(float), np.nan)
     return df
+
+
+class CorreccionLinea:
+    """Regresión de (resultado - línea del mercado) centrada en la MEDIANA.
+
+    Los totales tienen cola a la derecha (prórrogas, partidos rotos): la media de
+    (puntos - línea) es positiva aunque el "Más de" salga solo la mitad de las veces.
+    Si se predice la media, el modelo pide "Más de" casi siempre. Por eso se resta
+    la diferencia entre media y mediana de los errores de entrenamiento."""
+
+    def __init__(self, fabrica):
+        self.fabrica = fabrica
+
+    def fit(self, X, residuo):
+        self.modelo_ = self.fabrica().fit(X, residuo)
+        resto = residuo - self.modelo_.predict(X)
+        self.ajuste_ = float(np.median(resto))
+        self.fabrica = None  # no se guarda la función (no se podría cargar desde otro script)
+        return self
+
+    def predict(self, X):
+        return self.modelo_.predict(X) + self.ajuste_

@@ -6,6 +6,8 @@ SportsbookReview (SBR) para cada partido: fecha, local, visitante, moneyline
 (cuota a ganador en formato americano), hándicap (spread), línea de puntos
 totales (OU) y el resultado final.
 
+La temporada 2026/27 sale del dataset público de Hugging Face minmaxxxer/nba-odds-2026-27
+(resultados y cuotas de cierre de consenso sin margen, actualizado cada lunes).
 Esa base se actualiza con retraso, así que los partidos posteriores (sin cuotas)
 se completan con el marcador público de ESPN, día a día, hasta ayer. Sin esos
 resultados el Elo y la forma de la temporada en curso estarían desfasados.
@@ -107,6 +109,26 @@ def convertir(ruta_sqlite):
     return out.reset_index(drop=True)
 
 
+HF_TEMPORADA = ("https://huggingface.co/datasets/minmaxxxer/nba-odds-2026-27/resolve/main/nba_2026_27_odds.csv")
+COPIA_TEMPORADA = os.path.join(RAIZ, "data", "nba", "nba_2026_27_odds.csv")
+
+
+def temporada_actual(ruta_o_url):
+    """Temporada 2026/27 del dataset público de Hugging Face minmaxxxer/nba-odds-2026-27
+    (se actualiza cada lunes): resultado y cuotas de cierre de consenso SIN margen,
+    hándicap y total de cierre. Al no traer margen, las cuotas son las "justas"."""
+    d = pd.read_csv(ruta_o_url)
+    d = d[d["home_score"].notna()]
+    out = pd.DataFrame({
+        "Season": "2627", "Date": pd.to_datetime(d["date_et"]),
+        "HomeTeam": d["home_team"].replace(RENOMBRES), "AwayTeam": d["away_team"].replace(RENOMBRES),
+        "HomePts": d["home_score"].astype(float), "AwayPts": d["away_score"].astype(float),
+        "OddsH": d["close_fair_home_odds"], "OddsA": d["close_fair_away_odds"],
+        # allí -5.5 = local favorito por 5,5; aquí positivo = local favorito
+        "Spread": -d["close_spread_home"], "OU": d["close_total"]})
+    return out
+
+
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={fecha}"
 
 
@@ -156,6 +178,20 @@ def main():
         with urllib.request.urlopen(req, timeout=120) as r, open(ruta, "wb") as f:
             f.write(r.read())
     df = convertir(ruta)
+    try:
+        req = urllib.request.Request(HF_TEMPORADA, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            contenido = r.read()
+        with open(COPIA_TEMPORADA, "wb") as f:
+            f.write(contenido)
+        actual = temporada_actual(COPIA_TEMPORADA)
+        print(f"Temporada 2026/27 de Hugging Face: {len(actual)} partidos")
+    except Exception as e:
+        print("No pude descargar la temporada 2026/27 de Hugging Face, uso la copia local:", e)
+        actual = temporada_actual(COPIA_TEMPORADA) if os.path.exists(COPIA_TEMPORADA) else pd.DataFrame()
+    if len(actual):
+        df = pd.concat([df, actual], ignore_index=True)
+        df = df.drop_duplicates(["Date", "HomeTeam", "AwayTeam"], keep="last").sort_values(["Date", "HomeTeam"])
     if not a.sin_espn:
         desde = df["Date"].max().date() + dt.timedelta(days=1)
         hasta = dt.date.today() - dt.timedelta(days=1)
