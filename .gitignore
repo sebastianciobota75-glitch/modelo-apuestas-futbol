@@ -2,3 +2,5 @@ resultados/predicciones.csv
 resultados/predicciones_todos_modelos.csv
 resultados/apuestas.csv
 __pycache__/
+resultados/comparador/comparador_*.csv
+data/comparador/odds_api_*.json
