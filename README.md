@@ -2,6 +2,12 @@
 
 Analiza ~18.000 partidos de LaLiga, Premier, Bundesliga, Serie A y Ligue 1 (temporadas 2016/17 a 2025/26, datos de football-data.co.uk con cuotas), estima la probabilidad de 1 / X / 2 y busca **apuestas de valor**: aquellas donde `probabilidad_modelo × cuota > 1`.
 
+## Fórmula 1 (carpeta `f1/`)
+
+Estudio de todas las carreras de F1 (1950-2026: poles, paradas, safety cars, VSC, banderas rojas)
+y modelo de probabilidad de victoria, podio, top 6, top 10, pole, abandonos y duelos por piloto,
+listo para 2027. Detalles y resultados del backtest en [`f1/README.md`](f1/README.md).
+
 ## Cómo usarlo
 
 ```bash

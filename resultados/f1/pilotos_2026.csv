@@ -1,0 +1,26 @@
+driverId,piloto,equipo,carreras,victorias,podios,poles,top10,abandonos,media_parrilla,media_final,puntos,pole_a_victoria_pct,victorias_pct,podios_pct,poles_pct,top10_pct,abandonos_pct,posiciones_ganadas
+kimi-antonelli,Kimi Antonelli,Mercedes,22,10,17,8,20,0,3.91,3.32,396.0,75.0,45.45,77.27,36.36,90.91,0.0,0.59
+max-verstappen,Max Verstappen,Red Bull,22,4,13,2,18,3,6.0,3.84,296.0,100.0,18.18,59.09,9.09,81.82,13.64,2.21
+george-russell,George Russell,Mercedes,22,3,9,6,18,2,3.95,5.2,248.0,50.0,13.64,40.91,27.27,81.82,9.09,-1.05
+lando-norris,Lando Norris,McLaren,21,3,7,4,18,3,4.86,4.06,241.0,75.0,14.29,33.33,19.05,85.71,14.29,0.72
+lewis-hamilton,Lewis Hamilton,Ferrari,22,1,7,1,21,1,5.36,4.48,248.0,0.0,4.55,31.82,4.55,95.45,4.55,0.95
+charles-leclerc,Charles Leclerc,Ferrari,22,1,6,0,19,2,4.86,5.1,222.0,,4.55,27.27,0.0,86.36,9.09,-0.1
+oscar-piastri,Oscar Piastri,McLaren,20,0,4,0,15,1,6.7,6.32,161.0,,0.0,20.0,0.0,75.0,5.0,0.58
+isack-hadjar,Isack Hadjar,Red Bull,19,0,3,0,15,2,6.82,6.82,126.0,,0.0,15.79,0.0,78.95,10.53,0.44
+liam-lawson,Liam Lawson,Racing Bulls,22,0,0,0,16,1,9.81,8.71,84.0,,0.0,0.0,0.0,72.73,4.55,0.95
+pierre-gasly,Pierre Gasly,Alpine,22,0,0,1,11,2,10.23,10.35,50.0,0.0,0.0,0.0,4.55,50.0,9.09,0.1
+arvid-lindblad,Arvid Lindblad,Racing Bulls,21,0,0,0,11,3,11.38,10.17,37.0,,0.0,0.0,0.0,52.38,14.29,1.94
+franco-colapinto,Franco Colapinto,Alpine,22,0,0,0,9,3,13.14,11.37,35.0,,0.0,0.0,0.0,40.91,13.64,1.53
+oliver-bearman,Oliver Bearman,Haas,22,0,0,0,4,5,13.95,12.71,19.0,,0.0,0.0,0.0,18.18,22.73,0.56
+gabriel-bortoleto,Gabriel Bortoleto,Audi,21,0,0,0,5,1,13.19,11.8,15.0,,0.0,0.0,0.0,23.81,4.76,1.35
+nico-hulkenberg,Nico Hülkenberg,Audi,21,0,0,0,5,3,11.71,11.06,12.0,,0.0,0.0,0.0,23.81,14.29,0.89
+carlos-sainz-jr,Carlos Sainz Jr.,Williams,22,0,0,0,5,2,15.77,13.9,11.0,,0.0,0.0,0.0,22.73,9.09,1.6
+esteban-ocon,Esteban Ocon,Haas,18,0,0,0,3,1,14.72,13.12,7.0,,0.0,0.0,0.0,16.67,5.56,1.59
+fernando-alonso,Fernando Alonso,Aston Martin,22,0,0,0,3,8,18.0,14.93,7.0,,0.0,0.0,0.0,13.64,36.36,2.36
+alexander-albon,Alexander Albon,Williams,20,0,0,0,2,5,15.95,15.07,5.0,,0.0,0.0,0.0,10.0,25.0,0.73
+ryo-hirakawa,Ryō Hirakawa,Haas,1,0,0,0,1,0,18.0,10.0,1.0,,0.0,0.0,0.0,100.0,0.0,8.0
+yuki-tsunoda,Yuki Tsunoda,Racing Bulls,3,0,0,0,1,0,14.0,11.67,1.0,,0.0,0.0,0.0,33.33,0.0,2.33
+lance-stroll,Lance Stroll,Aston Martin,22,0,0,0,0,15,19.86,15.43,0.0,,0.0,0.0,0.0,0.0,68.18,3.71
+rafael-camara,Rafael Câmara,Haas,3,0,0,0,0,0,14.67,17.33,0.0,,0.0,0.0,0.0,0.0,0.0,-2.67
+sergio-perez,Sergio Pérez,Cadillac,22,0,0,0,0,6,19.36,16.31,0.0,,0.0,0.0,0.0,0.0,27.27,3.25
+valtteri-bottas,Valtteri Bottas,Cadillac,21,0,0,0,0,9,19.33,17.42,0.0,,0.0,0.0,0.0,0.0,42.86,1.42
