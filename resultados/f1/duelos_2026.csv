@@ -1,0 +1,15 @@
+equipo,piloto_a,piloto_b,quali_a,quali_b,carrera_a,carrera_b,carreras_ambos_acaban,prob_quali_a_pct,prob_carrera_a_pct
+Alpine,Pierre Gasly,Franco Colapinto,17,5,12,9,18,75.0,56.5
+Aston Martin,Lance Stroll,Fernando Alonso,2,20,4,11,6,12.5,29.4
+Audi,Gabriel Bortoleto,Nico Hülkenberg,9,11,9,11,16,45.5,45.5
+Cadillac,Sergio Pérez,Valtteri Bottas,12,9,14,5,8,56.5,71.4
+Ferrari,Charles Leclerc,Lewis Hamilton,13,9,10,12,19,58.3,45.8
+Haas,Oliver Bearman,Esteban Ocon,13,4,10,6,13,73.7,61.1
+Haas,Oliver Bearman,Rafael Câmara,2,1,3,0,3,60.0,80.0
+McLaren,Lando Norris,Oscar Piastri,15,5,12,8,16,72.7,59.1
+Mercedes,George Russell,Kimi Antonelli,10,12,6,16,20,45.8,29.2
+Racing Bulls,Arvid Lindblad,Liam Lawson,7,10,4,13,14,42.1,26.3
+Racing Bulls,Arvid Lindblad,Yuki Tsunoda,3,0,2,1,3,80.0,60.0
+Red Bull,Max Verstappen,Isack Hadjar,11,6,14,3,14,63.2,78.9
+Red Bull,Max Verstappen,Liam Lawson,3,0,2,1,2,80.0,60.0
+Williams,Carlos Sainz Jr.,Alexander Albon,15,5,11,9,13,72.7,54.5
