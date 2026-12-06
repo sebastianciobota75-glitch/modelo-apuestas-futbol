@@ -57,9 +57,9 @@ def cargar():
         return pickle.load(fh)
 
 
-def alineacion(args, nombres, equipos):
-    if args.parrilla:
-        t = pd.read_csv(args.parrilla)
+def alineacion(parrilla, nombres, equipos):
+    if parrilla:
+        t = pd.read_csv(parrilla)
         t["driverId"] = t["piloto"].map(lambda x: resolver(x, nombres))
         t["constructorId"] = t["equipo"].map(lambda x: resolver(x, equipos))
         if "parrilla" not in t:
@@ -74,32 +74,25 @@ def cuota(p):
     return np.where(p > 0.0005, 1 / np.clip(p, 1e-9, None), np.nan)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--gp", default=None)
-    ap.add_argument("--parrilla", default=None)
-    ap.add_argument("--cuotas", default=None)
-    ap.add_argument("--umbral", type=float, default=0.05)
-    ap.add_argument("--sims", type=int, default=100_000)
-    a = ap.parse_args()
-
+def calcular(gp=None, parrilla=None, sims=100_000):
+    """Devuelve (probabilidades por piloto, duelos, mercados de carrera, etiqueta, con_parrilla, alineación, nombres)."""
     pk = cargar()
     modelo, est = pk["modelo"], pk["estado"]
     nombres, equipos = D.nombres_pilotos(), D.nombres_equipos()
     car = D.carreras()
     circuito, etiqueta = None, "neutro"
-    if a.gp:
-        g = car[car.grandPrixId == a.gp]
+    if gp:
+        g = car[car.grandPrixId == gp]
         if g.empty:
-            raise SystemExit(f"GP desconocido: {a.gp}. Opciones: {sorted(car[car.year >= 2024].grandPrixId.unique())}")
-        circuito, etiqueta = g.sort_values("date").circuitId.iloc[-1], a.gp
+            raise SystemExit(f"GP desconocido: {gp}. Opciones: {sorted(car[car.year >= 2024].grandPrixId.unique())}")
+        circuito, etiqueta = g.sort_values("date").circuitId.iloc[-1], gp
 
-    al = alineacion(a, nombres, equipos)
+    al = alineacion(parrilla, nombres, equipos)
     con_parrilla = al["parrilla"].notna().all()
     n = len(al)
     feats = pd.DataFrame([est.features(r.driverId, r.constructorId, circuito,
                                        r.parrilla if con_parrilla else None, n) for r in al.itertuples()])
-    pr, sim = modelo.predecir(feats, con_parrilla, a.sims, semilla=7)
+    pr, sim = modelo.predecir(feats, con_parrilla, sims, semilla=7)
     res = pd.DataFrame({
         "piloto": al.driverId.map(lambda d: nombres.get(d, d)),
         "equipo": al.constructorId.map(lambda e: equipos.get(e, e)),
@@ -143,8 +136,8 @@ def main():
         mc.append({"mercado": "Gana el poleman: Sí", "prob_pct": p * 100, "cuota_justa": 1 / p})
     if circuito:
         ci = E.circuitos(car, 2014).set_index("grandPrixId")
-        if a.gp in ci.index:
-            r = ci.loc[a.gp]
+        if gp in ci.index:
+            r = ci.loc[gp]
             for nombre, col in [("Safety car", "prob_sc"), ("Safety car o VSC", "prob_sc_o_vsc"),
                                 ("Bandera roja", "prob_roja")]:
                 p = r[col] / 100
@@ -152,6 +145,19 @@ def main():
                 mc.append({"mercado": f"{nombre}: No", "prob_pct": (1 - p) * 100, "cuota_justa": 1 / (1 - p)})
     mc = pd.DataFrame(mc).round(2)
 
+    return res, du, mc, etiqueta, con_parrilla, al, nombres
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--gp", default=None)
+    ap.add_argument("--parrilla", default=None)
+    ap.add_argument("--cuotas", default=None)
+    ap.add_argument("--umbral", type=float, default=0.05)
+    ap.add_argument("--sims", type=int, default=100_000)
+    a = ap.parse_args()
+
+    res, du, mc, etiqueta, con_parrilla, al, nombres = calcular(a.gp, a.parrilla, a.sims)
     OUT.mkdir(parents=True, exist_ok=True)
     res.to_csv(OUT / f"prediccion_{etiqueta}.csv", index=False)
     du.to_csv(OUT / f"duelos_{etiqueta}.csv", index=False)

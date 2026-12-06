@@ -1,0 +1,8 @@
+mercado,fase,cuotas_apuntadas,liquidadas,apuestas_valor,ROI_valor_pct,CLV_medio_valor_pct,Brier_modelo,Brier_winamax
+abandonos_mas,pre_quali,1,1,1,70.0,0.0,0.103,0.211
+abandonos_menos,pre_quali,1,1,0,,,0.103,0.211
+duelo,pre_quali,1,1,1,60.0,0.0,,
+podio,pre_quali,1,1,0,,,,
+sc_no,pre_quali,1,1,0,,,0.331,0.237
+sc_si,pre_quali,1,1,1,-100.0,0.0,0.331,0.237
+victoria,pre_quali,2,2,0,,,,

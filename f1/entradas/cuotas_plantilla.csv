@@ -1,0 +1,14 @@
+piloto,mercado,cuota,linea
+Kimi Antonelli,victoria,,
+Max Verstappen,podio,,
+Lando Norris,top6,,
+Charles Leclerc,top10,,
+George Russell,pole,,
+Fernando Alonso,abandono,,
+Kimi Antonelli vs George Russell,duelo,,
+-,sc_si,,
+-,sc_no,,
+-,roja_si,,
+-,roja_no,,
+-,abandonos_mas,,2.5
+-,abandonos_menos,,2.5

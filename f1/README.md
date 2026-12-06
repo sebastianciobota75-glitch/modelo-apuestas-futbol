@@ -102,3 +102,27 @@ Podio (log loss): parrilla sola 0,235 → modelo con parrilla 0,210. Pole: 3,00 
 Calibración (`calibracion.csv`): cuando el modelo con parrilla da 45-60 % de victoria se gana el
 58 %; con 60-80 %, el 70 %; podio y top 10 están bien calibrados. El modelo de abandonos apenas
 mejora a la media (los abandonos son casi aleatorios): úsalo solo para el mercado de nº de abandonos.
+
+## Registro de cuotas de Winamax (`cuotas_f1.py`)
+
+Para saber si el modelo gana dinero hay que apuntar las cuotas de Winamax de cada GP:
+
+```bash
+python f1/cuotas_f1.py calendario     # GPs de 2027 y cuándo apuntar (jueves, sábado y cierre)
+python f1/cuotas_f1.py apuntar --gp bahrain --fase pre_quali --archivo cuotas.csv
+python f1/cuotas_f1.py apuntar --gp bahrain --fase post_quali --archivo cuotas.csv --parrilla parrilla.csv
+python f1/cuotas_f1.py apuntar --gp bahrain --fase cierre --archivo cuotas.csv --parrilla parrilla.csv
+python f1/cuotas_f1.py liquidar       # tras python f1/descargar_f1.py
+python f1/cuotas_f1.py informe        # ROI, CLV y Brier modelo vs Winamax por mercado
+python f1/cuotas_f1.py campeonato [--cuotas campeon.csv]   # campeón 2027 (simula la temporada)
+python f1/cuotas_f1.py apuntar --gp campeonato --fase futuro --archivo campeon.csv
+```
+
+Plantilla en `f1/entradas/cuotas_plantilla.csv` (`piloto,mercado,cuota,linea`). Duelos:
+`"Antonelli vs Russell"` (apuesta a que el primero acaba delante). Base de datos:
+`data/f1/cuotas_f1.db`. Si el mercado está completo (todos los pilotos), quita el margen de Winamax
+para comparar el Brier del modelo con el de la casa. Revisión seria a partir de ~300 selecciones.
+
+Campeón 2027 (diciembre 2026): el modelo da Antonelli ~49 %, Verstappen ~30 %, Norris ~12 %.
+Simula los 24 GPs con un margen de cambio de nivel por equipo en pretemporada; es más pro-Antonelli
+que el mercado (las casas ponen a Verstappen favorito), así que tómalo con cautela.

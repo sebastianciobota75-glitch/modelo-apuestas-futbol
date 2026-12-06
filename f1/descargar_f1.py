@@ -20,6 +20,7 @@ FUENTES = {
         "f1db-constructors.csv", "f1db-races-race-results.csv", "f1db-races-qualifying-results.csv",
         "f1db-races-starting-grid-positions.csv", "f1db-races-pit-stops.csv",
         "f1db-races-sprint-race-results.csv", "f1db-races-fastest-laps.csv",
+        "f1db-seasons-driver-standings.csv",
     ]),
     "racedata": ("https://github.com/TracingInsights/RaceData/releases/latest/download/data.zip", [
         "safety_cars.csv", "virtual_safety_cars.csv", "red_flags.csv",
